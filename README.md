@@ -12,13 +12,22 @@ O PEC não oferece uma opção para desfazer uma unificação. Este programa faz
 - O `psql.exe` que acompanha a instalação do e-SUS (`C:\Program Files\e-SUS\database\current\bin\psql.exe`); se estiver em outro lugar, use `-Psql "caminho\psql.exe"`
 - Nenhuma outra instalação é necessária
 
-## Como baixar
+## Como instalar
 
-1. Nesta página do GitHub, clique no botão verde **Code** e depois em **Download ZIP**.
-2. Extraia o ZIP numa pasta do computador onde o banco do e-SUS está (ou de um computador que acesse esse banco), por exemplo `C:\Desunificador`. Não rode de dentro do ZIP.
-3. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**. O programa é só texto (PowerShell e HTML): você pode abrir os arquivos no Bloco de Notas e conferir o que ele faz.
+1. Abra a página de [**Releases**](https://github.com/ebooliveira/desufinicador_esus_pec/releases/latest) e baixe **`Desunificador-e-SUS-<versão>-instalador.exe`**.
+2. Dê dois cliques no arquivo, de preferência no computador onde o PEC está instalado (o programa usa o `psql` que vem com o e-SUS).
+3. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**. O instalador não tem assinatura digital paga, por isso o aviso. O código está todo aqui no GitHub.
+4. Pronto: o programa abre sozinho, e fica um atalho **Desunificador e-SUS** na Área de Trabalho e no Menu Iniciar.
 
-Não é preciso instalar nada.
+O que o instalador faz:
+
+- instala **só para o seu usuário**, sem pedir senha de administrador, em `%LOCALAPPDATA%\Programs\Desunificador e-SUS`;
+- guarda backups e registro em **Documentos\Desunificador e-SUS** (no Menu Iniciar há o atalho "Backups e registro");
+- registra o programa em **Configurações > Aplicativos instalados**, de onde dá para desinstalar. A desinstalação **não apaga** a pasta de backups.
+
+Para atualizar, basta rodar o instalador da versão nova por cima.
+
+**Sem instalador:** na mesma página de Releases há o `.zip` com os mesmos arquivos. Extraia e dê dois cliques em `instalar.cmd`. Também dá para baixar o código (botão **Code > Download ZIP**) e abrir direto pelo `Abrir Desunificador.bat`, sem instalar.
 
 ## Antes de usar no banco de produção
 
@@ -29,7 +38,7 @@ Não é preciso instalar nada.
 
 ## Como usar
 
-1. Dê dois cliques em **`Abrir Desunificador.bat`**. A tela abre no navegador em `http://localhost:8765/`.
+1. Abra pelo atalho **Desunificador e-SUS** (ou, sem instalar, pelo `Abrir Desunificador.bat`). A tela abre no navegador em `http://localhost:8765/`. Se o programa já estiver aberto, o atalho só abre a tela de novo.
 2. **Conectar:** informe servidor, porta, banco, usuário e senha do PostgreSQL do e-SUS. A senha fica só na memória do programa. Ao conectar, o programa faz uma **checagem de compatibilidade**: confere se existem todas as tabelas, colunas e a sequence de que depende, e mostra a versão do PEC detectada. Se faltar algo obrigatório, a gravação fica bloqueada.
 3. **Buscar:** digite nome, CPF ou CNS de qualquer cadastro. Aparece o cadastro principal do grupo em que ele está.
 4. **Escolher:** cada cadastro do grupo aparece num cartão, com o que difere do principal em vermelho e a etiqueta "parece outra pessoa" quando nome, mãe ou CPF não batem (há um atalho para marcar todos esses). Marque **"É de outra pessoa"** nos cadastros que pertencem a outra pessoa e escolha o **novo principal** (o programa sugere o que tem CPF e mais atendimentos). Um resumo mostra, em tempo real, quantos cadastros e atendimentos ficam em cada grupo.
@@ -46,7 +55,7 @@ Para fechar, clique em **Encerrar** na tela ou feche a janela do PowerShell.
 Opções de linha de comando:
 
 ```powershell
-.\desunificador.ps1 -Porta 8766 -Psql "D:\e-SUS\database\current\bin\psql.exe" -SemNavegador
+.\desunificador.ps1 -Porta 8766 -Psql "D:\e-SUS\database\current\bin\psql.exe" -PastaDados "D:\Backups\Desunificador" -SemNavegador
 ```
 
 ## O que ele altera
@@ -88,6 +97,8 @@ Detalhes de como o PEC unifica cadastros, tabelas envolvidas, integridade (chave
 
 - `desunificador.ps1`: servidor local e regras de banco
 - `tela.html`: interface
-- `Abrir Desunificador.bat`: atalho para abrir
+- `Abrir Desunificador.bat`: abre sem instalar
+- `instalar.ps1`, `instalar.cmd`, `desinstalar.ps1`: instalação e remoção
+- `instalador.cs`, `empacotar.ps1`, `desunificador.ico`: geram o instalador `.exe` e o `.zip` do release (rode `empacotar.ps1`; usa só o que já vem no Windows)
 - `TECNICO.md`: documentação técnica
 - `LICENSE`: licença MIT

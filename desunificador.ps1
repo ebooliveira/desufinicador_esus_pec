@@ -7,27 +7,41 @@
 param(
     [int]$Porta = 8765,
     [string]$Psql = '',
+    [string]$PastaDados = '',
     [switch]$SemNavegador
 )
 
+$Versao = '1.0.0'
 $ErrorActionPreference = 'Stop'
 $Pasta = Split-Path -Parent $MyInvocation.MyCommand.Path
-$PastaBackup = Join-Path $Pasta 'backups'
-$ArquivoLog = Join-Path $Pasta 'desunificador.log'
+if (-not $PastaDados) { $PastaDados = $Pasta }
+$PastaBackup = Join-Path $PastaDados 'backups'
+$ArquivoLog = Join-Path $PastaDados 'desunificador.log'
 New-Item -ItemType Directory -Force $PastaBackup | Out-Null
+
+function Stop-ComErro([string]$texto) {
+    Write-Host ''
+    Write-Host "  $texto" -ForegroundColor Red
+    Write-Host ''
+    # Aberto por atalho: segura a janela para a pessoa conseguir ler a mensagem.
+    if (-not $SemNavegador) { try { Read-Host '  Pressione Enter para fechar' | Out-Null } catch {} }
+    exit 1
+}
 
 # ---------- Localiza o psql ----------
 if (-not $Psql) {
-    $candidatos = @(
-        'C:\Program Files\e-SUS\database\current\bin\psql.exe',
-        'C:\Program Files\e-SUS\database\postgresql-9.6.13-4-win-x64\bin\psql.exe'
-    )
-    $Psql = $candidatos | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $candidatos = @('C:\Program Files\e-SUS\database\current\bin\psql.exe')
+    foreach ($raiz in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, 'D:\Program Files', 'C:', 'D:')) {
+        if ($raiz -and (Test-Path -LiteralPath "$raiz\")) {
+            try { $candidatos += @(Get-ChildItem -Path "$raiz\e-SUS\database\*\bin\psql.exe" -ErrorAction SilentlyContinue | ForEach-Object FullName) } catch {}
+        }
+    }
+    $Psql = $candidatos | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
     if (-not $Psql) { $c = Get-Command psql -ErrorAction SilentlyContinue; if ($c) { $Psql = $c.Source } }
 }
 if (-not $Psql -or -not (Test-Path $Psql)) {
-    Write-Host 'Não encontrei o psql.exe. Rode com: .\desunificador.ps1 -Psql "C:\caminho\psql.exe"' -ForegroundColor Red
-    exit 1
+    Stop-ComErro ('Não encontrei o psql.exe (ele vem com a instalação do e-SUS PEC, na pasta e-SUS\database\...\bin).' +
+        "`n  Este computador precisa ter o PEC instalado, ou informe o caminho:`n  .\desunificador.ps1 -Psql ""C:\caminho\psql.exe""")
 }
 
 $script:Conexao = $null   # host, porta, banco, usuario, senha (só em memória)
@@ -454,13 +468,21 @@ function Send-ResultadoPsql($ctx, $r) {
 
 $listener = New-Object Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$Porta/")
-try { $listener.Start() } catch {
-    Write-Host "Não consegui abrir a porta $Porta. Talvez o programa já esteja aberto. Tente: .\desunificador.ps1 -Porta 8766" -ForegroundColor Red
-    exit 1
-}
 $url = "http://localhost:$Porta/"
+try { $listener.Start() } catch {
+    # Se o Desunificador já está aberto, só abre a tela de novo.
+    $jaAberto = $false
+    try { $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 3; $jaAberto = $r.Content -match 'Desunificador' } catch {}
+    if ($jaAberto) {
+        Write-Host "  O Desunificador já está aberto. Abrindo a tela em $url" -ForegroundColor Yellow
+        if (-not $SemNavegador) { try { Start-Process $url } catch {} }
+        exit 0
+    }
+    Stop-ComErro "Não consegui abrir a porta $Porta (outro programa está usando). Tente: .\desunificador.ps1 -Porta 8766"
+}
 Write-Host ''
-Write-Host "  Desunificador e-SUS rodando em $url" -ForegroundColor Green
+Write-Host "  Desunificador e-SUS $Versao rodando em $url" -ForegroundColor Green
+Write-Host "  Backups e registro: $PastaDados" -ForegroundColor Gray
 Write-Host '  Feche esta janela (ou clique em "Encerrar" na tela) para parar.' -ForegroundColor Gray
 Write-Host ''
 if (-not $SemNavegador) { try { Start-Process $url } catch {} }

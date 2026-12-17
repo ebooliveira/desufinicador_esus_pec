@@ -4,3 +4,8 @@ backups/
 *.csv
 *.json
 *.sql
+
+# Gerados pelo empacotar.ps1 (vão para o Release, não para o código)
+dist/
+*.exe
+*.zip
