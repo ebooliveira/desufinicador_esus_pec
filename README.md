@@ -1,0 +1,67 @@
+# Desunificador de cadastros · e-SUS APS PEC
+
+Pequeno programa com tela no navegador para **separar cadastros de cidadão unificados por engano** no PEC do e-SUS APS (quando cadastros de pessoas diferentes foram juntados pela "Unificação de cadastros").
+
+O PEC não oferece uma opção para desfazer uma unificação. Este programa faz a separação direto no banco, com simulação, verificações e backup.
+
+> ⚠️ **Use por sua conta e risco.** Ele altera o banco de dados do PEC diretamente. Teste sempre numa **cópia do banco** antes de usar em produção, faça backup completo (`pg_dump`) e rode fora do horário de atendimento. Testado no **PEC 5.6.5** (PostgreSQL 9.6); depois de atualizar o PEC, simule de novo antes de confiar.
+
+## Requisitos
+
+- Windows com PowerShell 5.1 (já vem no Windows 10/11)
+- O `psql.exe` que acompanha a instalação do e-SUS (`C:\Program Files\e-SUS\database\current\bin\psql.exe`); se estiver em outro lugar, use `-Psql "caminho\psql.exe"`
+- Nenhuma outra instalação é necessária
+
+## Como usar
+
+1. Dê dois cliques em **`Abrir Desunificador.bat`**. A tela abre no navegador em `http://localhost:8765/`.
+2. **Conectar:** informe servidor, porta, banco, usuário e senha do PostgreSQL do e-SUS. A senha fica só na memória do programa.
+3. **Buscar:** digite nome, CPF ou CNS de qualquer cadastro. Aparece o cadastro principal do grupo em que ele está.
+4. **Escolher:** marque **Separar** nos cadastros que pertencem a outra pessoa. O que difere do cadastro principal (nome, mãe, CPF, CNS) aparece em vermelho. Escolha o **novo principal** (o programa sugere o que tem CPF e mais atendimentos).
+5. **Simular:** mostra como os dois grupos ficariam. Nada é gravado.
+6. **Gravar no banco:** só aparece depois de uma simulação com a mesma seleção, e pede confirmação.
+
+Para fechar, clique em **Encerrar** na tela ou feche a janela do PowerShell.
+
+Opções de linha de comando:
+
+```powershell
+.\desunificador.ps1 -Porta 8766 -Psql "D:\e-SUS\database\current\bin\psql.exe" -SemNavegador
+```
+
+## O que ele altera
+
+Para os cadastros escolhidos (todos do mesmo grupo), numa única transação:
+
+| Tabela | Alteração |
+|---|---|
+| `tb_cidadao_grupo` | os cadastros separados passam a apontar para o novo principal (`co_cidadao_master`, `co_cidadao_unificado`) |
+| `tb_cidadao` | o novo principal fica ativo (`st_ativo`, `st_ativo_para_exibicao`); se o grupo antigo ficar só com o principal, ele deixa de ser marcado como unificado |
+| `tb_prontuario` | os prontuários separados passam a ser agrupados no prontuário do novo principal (`co_prontuario_grupo`) |
+| `tb_prontuario_grupo_historico` | remove os prontuários separados do agrupamento antigo |
+| `tb_historico_unificacao` | se o novo grupo tiver mais de um cadastro, registra uma unificação (com a data e o profissional da unificação de referência escolhida), para a aba "Unificações" do PEC exibir os cadastros |
+
+Os atendimentos não são movidos: eles continuam no prontuário do cadastro onde foram registrados, e passam a aparecer no grupo correto.
+
+## Proteções
+
+- **Simulação obrigatória:** a gravação só é liberada depois de simular a mesma seleção.
+- **Transação única** com verificações antes (o principal está ativo, os cadastros ainda estão no grupo, o novo principal tem prontuário etc.) e depois (grupos e prontuários ficaram como esperado). Qualquer falha desfaz tudo.
+- **Bloqueio das linhas** durante a operação (`lock_timeout` de 10 s) para não conflitar com o PEC.
+- **Backup automático** em JSON das linhas afetadas, na pasta `backups/`, antes de gravar.
+- **Log** de cada simulação/gravação em `desunificador.log`.
+- O servidor só escuta em `localhost` e só aceita requisições da própria tela.
+
+> A pasta `backups/` e o arquivo de log contêm dados de cidadãos. Eles estão no `.gitignore` e **não devem ser compartilhados**.
+
+## O que ele não faz
+
+- Não corrige dados pessoais de um cadastro que foi sobrescrito com dados de outra pessoa (nome, mãe, endereço). Isso deve ser corrigido pelo PEC ou por script específico.
+- Não corrige o que já foi enviado ao Centralizador/SISAB. A Ficha de Cadastro Individual da pessoa separada deve ser refeita pelo ACS.
+- Não move atendimentos entre prontuários.
+
+## Arquivos
+
+- `desunificador.ps1`: servidor local e regras de banco
+- `tela.html`: interface
+- `Abrir Desunificador.bat`: atalho para abrir

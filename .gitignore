@@ -1,0 +1,6 @@
+# Dados gerados em uso: contêm informações de cidadãos, nunca versionar
+backups/
+*.log
+*.csv
+*.json
+*.sql
