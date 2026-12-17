@@ -162,6 +162,63 @@ function Get-Grupo([long]$master) {
     return Invoke-Psql $sql
 }
 
+# ---------- Compatibilidade do banco ----------
+# Tudo de que o programa depende. Se faltar algo obrigatório, a gravação é bloqueada.
+$script:Compativel = $false
+$SqlCompatibilidade = @'
+WITH req(tabela, coluna, obrigatorio, uso) AS (VALUES
+  ('tb_cidadao','co_seq_cidadao',true,'identificação do cadastro'),
+  ('tb_cidadao','no_cidadao',true,'exibição'),
+  ('tb_cidadao','no_cidadao_filtro',true,'busca por nome'),
+  ('tb_cidadao','nu_cpf',true,'busca e exibição'),
+  ('tb_cidadao','nu_cns',true,'busca e exibição'),
+  ('tb_cidadao','no_mae',true,'exibição'),
+  ('tb_cidadao','dt_nascimento',true,'exibição'),
+  ('tb_cidadao','st_ativo',true,'ativar o novo principal'),
+  ('tb_cidadao','st_unificado',true,'marcar unificação'),
+  ('tb_cidadao','st_ativo_para_exibicao',true,'exibir o novo principal no PEC'),
+  ('tb_cidadao','dt_atualizado',true,'exibição'),
+  ('tb_cidadao_grupo','co_seq_cidadao_grupo',true,'grupo do cadastro'),
+  ('tb_cidadao_grupo','co_cidadao',true,'grupo do cadastro'),
+  ('tb_cidadao_grupo','co_cidadao_master',true,'principal do grupo'),
+  ('tb_cidadao_grupo','co_cidadao_unificado',true,'aba Unificações'),
+  ('tb_cidadao_grupo','dt_atualizacao',true,'data da alteração'),
+  ('tb_prontuario','co_seq_prontuario',true,'prontuário do cadastro'),
+  ('tb_prontuario','co_cidadao',true,'prontuário do cadastro'),
+  ('tb_prontuario','co_prontuario_grupo',true,'agrupamento de prontuários'),
+  ('tb_prontuario_grupo_historico','co_prontuario_grupo',true,'histórico de agrupamento'),
+  ('tb_prontuario_grupo_historico','co_prontuario',true,'histórico de agrupamento'),
+  ('tb_historico_unificacao','co_seq_historico_unificacao',true,'aba Unificações'),
+  ('tb_historico_unificacao','dt_unificacao',true,'aba Unificações'),
+  ('tb_historico_unificacao','co_cidadao_grupo',true,'aba Unificações'),
+  ('tb_historico_unificacao','co_prof',true,'aba Unificações'),
+  ('tb_atend','co_prontuario',true,'contagem de atendimentos'),
+  ('tb_atend','dt_inicio',true,'período dos atendimentos'),
+  ('tb_prof','co_seq_prof',true,'nome do profissional'),
+  ('tb_prof','no_civil_profissional',true,'nome do profissional'),
+  ('tb_prof','no_social_profissional',true,'nome social do profissional'),
+  ('tb_dim_cidadao_pec_grupo','co_cidadao_master',false,'aviso sobre relatórios (DW)')
+),
+itens AS (
+  SELECT r.tabela || '.' || r.coluna AS item, r.obrigatorio, r.uso,
+         EXISTS (SELECT 1 FROM information_schema.columns c
+                  WHERE c.table_schema = 'public' AND c.table_name = r.tabela AND c.column_name = r.coluna) AS ok
+    FROM req r
+  UNION ALL
+  SELECT 'sequence sq_histunif_cosqhistunif', true, 'novo registro na aba Unificações',
+         EXISTS (SELECT 1 FROM pg_class WHERE relkind = 'S' AND relname = 'sq_histunif_cosqhistunif')
+)
+SELECT 'RESULT:' || json_build_object(
+  'banco', current_database(),
+  'versao', version(),
+  'versaoPec', CASE WHEN to_regclass('tb_envio_rnds') IS NOT NULL
+                    THEN (SELECT nu_versao_pec FROM tb_envio_rnds WHERE nu_versao_pec IS NOT NULL ORDER BY co_seq_envio_rnds DESC LIMIT 1) END,
+  'versaoTestada', '5.6.5',
+  'compativel', NOT EXISTS (SELECT 1 FROM itens WHERE obrigatorio AND NOT ok),
+  'itens', (SELECT json_agg(i ORDER BY i.ok, i.item) FROM itens i)
+)::text;
+'@
+
 # ---------- Desunificação ----------
 function Invoke-Desunificar($req) {
     $O = [long]$req.principalAtual
@@ -177,18 +234,100 @@ function Invoke-Desunificar($req) {
     if ($mov -notcontains $m) { throw 'O novo principal precisa estar entre os cadastros separados.' }
     if ($n -gt 1 -and -not $histRef) { throw 'Escolha a unificação de referência para registrar o histórico do novo grupo.' }
 
-    $insertHist = ''
+    if (-not $script:Compativel) { throw 'Este banco não passou na checagem de compatibilidade. Veja os itens faltando no passo 1.' }
+
+    # Passo 6: histórico de unificação do novo grupo (só se tiver mais de um cadastro)
     if ($n -gt 1) {
-        $insertHist = @"
-INSERT INTO tb_historico_unificacao (co_seq_historico_unificacao, dt_unificacao, co_cidadao_grupo, co_prof)
-SELECT nextval('sq_histunif_cosqhistunif'), h.dt_unificacao,
-       (SELECT co_seq_cidadao_grupo FROM tb_cidadao_grupo WHERE co_cidadao = $m), h.co_prof
-  FROM tb_historico_unificacao h
- WHERE h.co_seq_historico_unificacao = $histRef
-   AND NOT EXISTS (SELECT 1 FROM tb_historico_unificacao x
-                    WHERE x.co_cidadao_grupo = (SELECT co_seq_cidadao_grupo FROM tb_cidadao_grupo WHERE co_cidadao = $m));
+        $histSql = @"
+  INSERT INTO tb_historico_unificacao (co_seq_historico_unificacao, dt_unificacao, co_cidadao_grupo, co_prof)
+  SELECT nextval('sq_histunif_cosqhistunif'), h.dt_unificacao,
+         (SELECT co_seq_cidadao_grupo FROM tb_cidadao_grupo WHERE co_cidadao = $m), h.co_prof
+    FROM tb_historico_unificacao h
+   WHERE h.co_seq_historico_unificacao = $histRef
+     AND NOT EXISTS (SELECT 1 FROM tb_historico_unificacao x
+                      WHERE x.co_cidadao_grupo = (SELECT co_seq_cidadao_grupo FROM tb_cidadao_grupo WHERE co_cidadao = $m));
+  GET DIAGNOSTICS qtd = ROW_COUNT;
+  INSERT INTO _passos VALUES (6, 'tb_historico_unificacao', 'INSERT', qtd,
+    'Registra a unificação do novo grupo (data e profissional da unificação de referência) para a aba Unificações do PEC exibir os cadastros. 0 = já existia.');
 "@
+    } else {
+        $histSql = "  INSERT INTO _passos VALUES (6, 'tb_historico_unificacao', '-', 0, 'Não se aplica: o novo grupo tem um só cadastro.');"
     }
+
+    # Análise de impacto: o que existe em outras tabelas ligado aos cadastros/prontuários separados
+    $sqlImpacto = @"
+CREATE TEMP TABLE _passos (ordem int, tabela text, operacao text, linhas int, descricao text) ON COMMIT DROP;
+CREATE TEMP TABLE _impacto (tipo text, tabela text, coluna text, linhas bigint) ON COMMIT DROP;
+
+DO `$`$
+DECLARE r record; qtd bigint;
+BEGIN
+  -- Dados presos ao prontuário: acompanham os prontuários separados sem precisar mudar
+  FOR r IN SELECT DISTINCT c.conrelid::regclass::text AS t, a.attname::text AS col
+             FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+            WHERE c.contype = 'f' AND c.confrelid = 'tb_prontuario'::regclass
+              AND c.conrelid <> 'tb_prontuario_grupo_historico'::regclass LOOP
+    EXECUTE format('SELECT count(*) FROM %s WHERE %I IN (SELECT co_seq_prontuario FROM tb_prontuario WHERE co_cidadao = ANY(%s))', r.t, r.col, '$arr') INTO qtd;
+    IF qtd > 0 THEN INSERT INTO _impacto VALUES ('prontuario', r.t, r.col, qtd); END IF;
+  END LOOP;
+  -- Dados presos ao cadastro: continuam nos mesmos cadastros
+  FOR r IN SELECT DISTINCT c.conrelid::regclass::text AS t, a.attname::text AS col
+             FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+            WHERE c.contype = 'f' AND c.confrelid = 'tb_cidadao'::regclass
+              AND c.conrelid NOT IN ('tb_cidadao_grupo'::regclass, 'tb_prontuario'::regclass) LOOP
+    EXECUTE format('SELECT count(*) FROM %s WHERE %I = ANY(%s)', r.t, r.col, '$arr') INTO qtd;
+    IF qtd > 0 THEN INSERT INTO _impacto VALUES ('cadastro', r.t, r.col, qtd); END IF;
+  END LOOP;
+  -- Tabela de relatório (DW): não é alterada; fica divergente até o PEC reprocessar
+  IF to_regclass('tb_dim_cidadao_pec_grupo') IS NOT NULL THEN
+    EXECUTE format('SELECT count(*) FROM tb_dim_cidadao_pec_grupo WHERE co_cidadao = ANY(%s)', '$arr') INTO qtd;
+    INSERT INTO _impacto VALUES ('relatorio', 'tb_dim_cidadao_pec_grupo', 'co_cidadao_master', qtd);
+  END IF;
+END `$`$;
+"@
+
+    # Operações, cada uma registrando quantas linhas alterou
+    $sqlOps = @"
+DO `$`$
+DECLARE qtd int;
+BEGIN
+  UPDATE tb_cidadao_grupo
+     SET co_cidadao_master = $m, co_cidadao_unificado = $m, dt_atualizacao = now()
+   WHERE co_cidadao = ANY($arr);
+  GET DIAGNOSTICS qtd = ROW_COUNT;
+  INSERT INTO _passos VALUES (1, 'tb_cidadao_grupo', 'UPDATE', qtd,
+    'Os cadastros separados passam a apontar para o novo principal $m (co_cidadao_master, co_cidadao_unificado).');
+
+  UPDATE tb_cidadao SET st_ativo = 1, st_ativo_para_exibicao = 1,
+         st_unificado = CASE WHEN $n > 1 THEN 1 ELSE 0 END
+   WHERE co_seq_cidadao = $m;
+  GET DIAGNOSTICS qtd = ROW_COUNT;
+  INSERT INTO _passos VALUES (2, 'tb_cidadao', 'UPDATE', qtd,
+    'O novo principal $m fica ativo e visível no PEC (st_ativo, st_ativo_para_exibicao, st_unificado).');
+
+  UPDATE tb_cidadao SET st_unificado = 0
+   WHERE co_seq_cidadao = $O AND (SELECT count(*) FROM tb_cidadao_grupo WHERE co_cidadao_master = $O) = 1;
+  GET DIAGNOSTICS qtd = ROW_COUNT;
+  INSERT INTO _passos VALUES (3, 'tb_cidadao', 'UPDATE', qtd,
+    'O principal antigo $O deixa de ser marcado como unificado, só se ficou sozinho no grupo (0 = continua com outros cadastros).');
+
+  DELETE FROM tb_prontuario_grupo_historico
+   WHERE co_prontuario_grupo = (SELECT co_seq_prontuario FROM tb_prontuario WHERE co_cidadao = $O)
+     AND co_prontuario IN (SELECT co_seq_prontuario FROM tb_prontuario WHERE co_cidadao = ANY($arr));
+  GET DIAGNOSTICS qtd = ROW_COUNT;
+  INSERT INTO _passos VALUES (4, 'tb_prontuario_grupo_historico', 'DELETE', qtd,
+    'Remove os prontuários separados do histórico de agrupamento do principal antigo.');
+
+  UPDATE tb_prontuario
+     SET co_prontuario_grupo = (SELECT co_seq_prontuario FROM tb_prontuario WHERE co_cidadao = $m)
+   WHERE co_cidadao = ANY($arr);
+  GET DIAGNOSTICS qtd = ROW_COUNT;
+  INSERT INTO _passos VALUES (5, 'tb_prontuario', 'UPDATE', qtd,
+    'Os prontuários separados passam a ser agrupados no prontuário do novo principal (co_prontuario_grupo). Atendimentos e demais registros clínicos vão junto.');
+
+$histSql
+END `$`$;
+"@
 
     $sql = @"
 BEGIN;
@@ -220,30 +359,13 @@ BEGIN
     RAISE EXCEPTION 'A unificação de referência não pertence a este grupo.'; END IF;
 END `$`$;
 
--- 1. Grupo de cidadão: os cadastros separados passam a ter o novo principal
-UPDATE tb_cidadao_grupo
-   SET co_cidadao_master = $m, co_cidadao_unificado = $m, dt_atualizacao = now()
- WHERE co_cidadao = ANY($arr);
+-- Análise de impacto (somente leitura)
+$sqlImpacto
 
--- 2. Novo principal fica ativo; se o grupo antigo ficou só com o principal, deixa de ser "unificado"
-UPDATE tb_cidadao SET st_ativo = 1, st_ativo_para_exibicao = 1,
-       st_unificado = CASE WHEN $n > 1 THEN 1 ELSE 0 END
- WHERE co_seq_cidadao = $m;
-UPDATE tb_cidadao SET st_unificado = 0
- WHERE co_seq_cidadao = $O AND (SELECT count(*) FROM tb_cidadao_grupo WHERE co_cidadao_master = $O) = 1;
+-- Operações
+$sqlOps
 
--- 3. Prontuários: saem do agrupamento antigo e vão para o prontuário do novo principal
-DELETE FROM tb_prontuario_grupo_historico
- WHERE co_prontuario_grupo = (SELECT co_seq_prontuario FROM tb_prontuario WHERE co_cidadao = $O)
-   AND co_prontuario IN (SELECT co_seq_prontuario FROM tb_prontuario WHERE co_cidadao = ANY($arr));
-UPDATE tb_prontuario
-   SET co_prontuario_grupo = (SELECT co_seq_prontuario FROM tb_prontuario WHERE co_cidadao = $m)
- WHERE co_cidadao = ANY($arr);
-
--- 4. Histórico de unificação do novo grupo (só se tiver mais de um cadastro)
-$insertHist
-
--- 5. Pós-verificações
+-- Pós-verificações
 DO `$`$
 DECLARE v int;
 BEGIN
@@ -261,7 +383,9 @@ END `$`$;
 
 SELECT 'RESULT:' || json_build_object(
   'grupoAntigo', $(Get-SqlGrupo ([string]$O)),
-  'grupoNovo',   $(Get-SqlGrupo ([string]$m)))::text;
+  'grupoNovo',   $(Get-SqlGrupo ([string]$m)),
+  'passos',  (SELECT json_agg(p ORDER BY p.ordem) FROM _passos p),
+  'impacto', (SELECT coalesce(json_agg(i ORDER BY i.tipo, i.linhas DESC), '[]') FROM _impacto i))::text;
 
 $(if ($aplicar) { 'COMMIT;' } else { 'ROLLBACK;' })
 "@
@@ -298,6 +422,7 @@ SELECT 'RESULT:' || json_build_object(
     }
     $r | Add-Member -NotePropertyName backup -NotePropertyValue $(if ($arquivoBackup) { Split-Path -Leaf $arquivoBackup } else { $null })
     $r | Add-Member -NotePropertyName aplicado -NotePropertyValue ($aplicar -and $r.ok)
+    $r | Add-Member -NotePropertyName sql -NotePropertyValue $sql
     return $r
 }
 
@@ -321,6 +446,7 @@ function Send-ResultadoPsql($ctx, $r) {
     $dados = if ($r.json) { $r.json } else { 'null' }
     $extra = @{ ok = $r.ok; erro = $r.erro; avisos = $r.avisos }
     if ($r.PSObject.Properties['backup']) { $extra.backup = $r.backup; $extra.aplicado = $r.aplicado }
+    if ($r.PSObject.Properties['sql']) { $extra.sql = $r.sql }
     $base = ($extra | ConvertTo-Json -Depth 4 -Compress)
     $corpo = $base.Substring(0, $base.Length - 1) + ',"dados":' + $dados + '}'
     Send-Resposta $ctx 200 'application/json; charset=utf-8' $corpo
@@ -362,9 +488,13 @@ while ($rodando -and $listener.IsListening) {
                 $h = [string]$req.host; $u = [string]$req.usuario; $b = [string]$req.banco
                 foreach ($v in @($h, $u, $b)) { if ($v -notmatch '^[\w\.\-]+$') { throw 'Servidor, banco ou usuário com caracteres inválidos.' } }
                 $script:Conexao = @{ host = $h; porta = [int]$req.porta; banco = $b; usuario = $u; senha = [string]$req.senha }
-                $r = Invoke-Psql "SELECT 'RESULT:' || json_build_object('versao', version(), 'banco', current_database())::text;"
+                $script:Compativel = $false
+                $r = Invoke-Psql $SqlCompatibilidade
                 if (-not $r.ok) { $script:Conexao = $null }
-                else { Write-Log "Conectado em $h`:$($req.porta)/$b como $u" }
+                else {
+                    $script:Compativel = (($r.json | ConvertFrom-Json).compativel -eq $true)
+                    Write-Log "Conectado em $h`:$($req.porta)/$b como $u (compatível: $($script:Compativel))"
+                }
                 Send-ResultadoPsql $ctx $r
             }
             '/api/buscar'      { Send-ResultadoPsql $ctx (Invoke-Buscar ([string]$req.termo)) }

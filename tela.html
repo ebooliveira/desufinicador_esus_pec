@@ -57,6 +57,12 @@
   .modal ul { padding-left: 20px; margin: 8px 0 14px; }
   .carregando { opacity: .6; pointer-events: none; }
   @media (max-width: 820px) { .colunas { grid-template-columns: 1fr; } }
+  details { border: 1px solid var(--borda); border-radius: 8px; padding: 10px 14px; margin-top: 10px; background: #fafbfc; }
+  details > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  details[open] > summary { margin-bottom: 10px; }
+  pre.sql { background: #1e2430; color: #e6e9ef; padding: 12px 14px; border-radius: 6px; overflow: auto; max-height: 420px; font: 12px/1.5 Consolas, "Courier New", monospace; white-space: pre; }
+  code { font: 12.5px Consolas, "Courier New", monospace; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -79,6 +85,7 @@
       <button type="submit">Conectar</button>
     </form>
     <div id="msgConexao"></div>
+    <div id="boxCompat" class="oculto" style="margin-top:12px"></div>
   </section>
 
   <!-- 2. Busca -->
@@ -127,6 +134,7 @@
       <div class="caixa"><h3 id="tituloAntigo"></h3><div id="grupoAntigo"></div></div>
       <div class="caixa"><h3 id="tituloNovo"></h3><div id="grupoNovo"></div></div>
     </div>
+    <div id="detalhesTecnicos" style="margin-top:16px"></div>
     <div class="acoes" id="acoesAplicar">
       <button class="perigo" id="btnAplicar">Gravar no banco</button>
       <button class="sec" id="btnCancelar">Voltar e mudar a seleção</button>
@@ -176,12 +184,92 @@ $('formConexao').addEventListener('submit', (e) => {
       const j = await api('/api/conectar', { host: $('cHost').value.trim(), porta: +$('cPorta').value, banco: $('cBanco').value.trim(), usuario: $('cUsuario').value.trim(), senha: $('cSenha').value });
       const versao = (j.dados.versao || '').split(',')[0];
       msg('msgConexao', 'ok', `Conectado ao banco <b>${esc(j.dados.banco)}</b> em ${esc($('cHost').value)}:${esc($('cPorta').value)} (${esc(versao)}).`);
+      desenharCompat(j.dados);
       $('statusConexao').textContent = `Conectado: ${$('cHost').value}:${$('cPorta').value}/${$('cBanco').value}`;
       $('secBusca').classList.remove('oculto');
       $('termo').focus();
     } catch (err) { msg('msgConexao', 'erro', 'Não conectou: ' + esc(err.message)); }
   });
 });
+
+let compativel = false;
+function desenharCompat(d) {
+  compativel = !!d.compativel;
+  const itens = d.itens || [];
+  const faltam = itens.filter(i => !i.ok && i.obrigatorio), opcionais = itens.filter(i => !i.ok && !i.obrigatorio);
+  const vPec = d.versaoPec || 'não identificada';
+  const mesma = d.versaoPec && d.versaoPec === d.versaoTestada;
+  let html = `<div class="msg ${compativel ? (mesma ? 'ok' : 'aviso') : 'erro'}">
+    <b>Compatibilidade:</b> ${compativel ? 'a estrutura do banco tem tudo de que o programa precisa.' : 'faltam itens obrigatórios. A gravação está bloqueada; só é possível consultar.'}
+    <br>Versão do PEC detectada: <b>${esc(vPec)}</b> · versão em que o programa foi testado: <b>${esc(d.versaoTestada)}</b>.
+    ${compativel && !mesma ? '<br>Versão diferente da testada: simule e confira o resultado no PEC antes de gravar.' : ''}
+  </div>`;
+  if (faltam.length) html += `<div class="msg erro">Faltando: ${faltam.map(i => `<code>${esc(i.item)}</code> (${esc(i.uso)})`).join(', ')}</div>`;
+  if (opcionais.length) html += `<div class="msg aviso">Opcional ausente: ${opcionais.map(i => `<code>${esc(i.item)}</code> (${esc(i.uso)})`).join(', ')}</div>`;
+  html += `<details><summary>Itens verificados (${itens.length})</summary>
+    <table><thead><tr><th>Item</th><th>Uso</th><th>Situação</th></tr></thead><tbody>
+    ${itens.map(i => `<tr><td><code>${esc(i.item)}</code></td><td>${esc(i.uso)}</td>
+      <td>${i.ok ? '<span class="tag verde">ok</span>' : `<span class="tag ${i.obrigatorio ? 'vermelho' : ''}">${i.obrigatorio ? 'faltando' : 'ausente (opcional)'}</span>`}</td></tr>`).join('')}
+    </tbody></table></details>`;
+  $('boxCompat').innerHTML = html;
+  $('boxCompat').classList.remove('oculto');
+}
+
+// Painel técnico do resultado
+const nomesTabela = {
+  tb_atend: 'Atendimentos', tb_vacinacao: 'Vacinação', tb_agendado: 'Agendamentos', tb_antecedente: 'Antecedentes',
+  tb_alergia: 'Alergias', tb_problema: 'Problemas/condições', tb_medicamento_uso_continuo: 'Medicamentos de uso contínuo',
+  tb_evolucao_odonto: 'Evolução odontológica', tb_odontograma: 'Odontograma', tb_historico_cabecalho: 'Histórico do prontuário',
+  tb_justificativa_prontuario: 'Justificativas de acesso ao prontuário', tb_pre_natal: 'Pré-natal', tb_exame_requisitado: 'Exames solicitados',
+  tb_encaminhamento: 'Encaminhamentos', tb_atestado: 'Atestados', tb_lembrete: 'Lembretes', tb_cuidado_compartilhado: 'Cuidado compartilhado',
+  tb_cidadao_vinculacao_equipe: 'Vínculo com equipe', tb_cidadao_nucleo_familiar: 'Núcleo familiar', tb_condicoes_saude_auto: 'Condições de saúde autorreferidas',
+  tb_info_socio_economicas: 'Informações socioeconômicas', tb_info_sociodemograficas: 'Informações sociodemográficas', tb_situacao_rua: 'Situação de rua',
+  tb_lista_espera: 'Lista de espera', tb_cidadao_aldeado: 'Cidadão aldeado', tb_periodo_ausencia: 'Períodos de ausência',
+  tb_dim_cidadao_pec_grupo: 'Grupo do cidadão nos relatórios (DW)'
+};
+const nomeTab = (t) => nomesTabela[t] ? `${nomesTabela[t]} <span class="pequeno"><code>${esc(t)}</code></span>` : `<code>${esc(t)}</code>`;
+
+function desenharDetalhes(j, aplicado) {
+  const passos = j.dados.passos || [], imp = j.dados.impacto || [];
+  const pront = imp.filter(i => i.tipo === 'prontuario'), cad = imp.filter(i => i.tipo === 'cadastro'), rel = imp.filter(i => i.tipo === 'relatorio');
+  const tabImp = (lista) => lista.length
+    ? `<table><thead><tr><th>Tabela</th><th>Ligação</th><th class="num">Registros</th></tr></thead><tbody>
+       ${lista.map(i => `<tr><td>${nomeTab(i.tabela)}</td><td><code>${esc(i.coluna)}</code></td><td class="num">${i.linhas}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="pequeno">Nenhum registro.</div>';
+  const dw = rel.find(r => r.linhas > 0);
+  let html = `<h3 style="margin:0 0 6px;font-size:15px">Detalhes técnicos</h3>
+  <div class="pequeno">Tudo abaixo roda numa única transação, com as linhas do grupo bloqueadas (<code>FOR UPDATE</code>, <code>lock_timeout</code> 10 s).
+    ${aplicado ? 'Resultado: <b>COMMIT</b> (gravado).' : 'Resultado: <b>ROLLBACK</b> (nada gravado).'}</div>
+
+  <details open><summary>Passo a passo: o que ${aplicado ? 'foi' : 'seria'} alterado no banco</summary>
+    <table><thead><tr><th>#</th><th>Tabela</th><th>Operação</th><th class="num">Linhas</th><th>O que faz</th></tr></thead><tbody>
+    ${passos.map(p => `<tr><td>${p.ordem}</td><td><code>${esc(p.tabela)}</code></td><td>${esc(p.operacao)}</td><td class="num">${p.linhas}</td><td>${esc(p.descricao)}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="pequeno" style="margin-top:6px">Nenhum cadastro, prontuário, atendimento ou ficha é apagado. As tabelas alteradas têm auditoria do PEC (<code>ta_*</code>).</div>
+  </details>
+
+  <details><summary>Dados que acompanham os prontuários separados (${pront.reduce((s, i) => s + +i.linhas, 0)} registros, não são alterados)</summary>
+    <div class="pequeno" style="margin-bottom:6px">Ficam presos ao prontuário de origem (<code>co_prontuario</code>); como o prontuário muda de grupo, esses registros passam a aparecer com o novo principal.</div>
+    ${tabImp(pront)}
+  </details>
+
+  <details><summary>Dados presos aos cadastros separados (${cad.reduce((s, i) => s + +i.linhas, 0)} registros, não são alterados)</summary>
+    <div class="pequeno" style="margin-bottom:6px">Ligados ao cadastro (<code>co_cidadao</code>), continuam nos mesmos cadastros. O vínculo com equipe criado pela unificação costuma vir sem CNES/INE: a "Unidade responsável" do novo principal fica vazia até o ACS refazer a Ficha de Cadastro Individual.</div>
+    ${tabImp(cad)}
+  </details>`;
+  if (rel.length) {
+    html += `<div class="msg ${dw ? 'aviso' : 'info'}"><b>Relatórios (DW):</b> ${dw
+      ? `${dw.linhas} linha(s) de <code>tb_dim_cidadao_pec_grupo</code> continuam ligando estes cadastros ao principal antigo. O programa não altera tabelas de relatório; elas devem ser atualizadas pelo processamento do PEC. Até lá, relatórios podem contar os registros no principal antigo.`
+      : 'estes cadastros não têm linhas nas tabelas de relatório.'}
+      <details style="background:#fff"><summary>Consulta para verificar divergências depois do processamento</summary>
+      <pre class="sql">SELECT d.co_cidadao, d.co_cidadao_master AS master_relatorio, g.co_cidadao_master AS master_real
+  FROM tb_dim_cidadao_pec_grupo d
+  JOIN tb_cidadao_grupo g ON g.co_cidadao = d.co_cidadao
+ WHERE d.co_cidadao_master IS DISTINCT FROM g.co_cidadao_master;</pre></details></div>`;
+  }
+  if (j.sql) html += `<details><summary>Comandos SQL ${aplicado ? 'executados' : 'da simulação'}</summary><pre class="sql">${esc(j.sql)}</pre></details>`;
+  $('detalhesTecnicos').innerHTML = html;
+}
 
 // 2. Busca
 $('formBusca').addEventListener('submit', (e) => {
@@ -315,11 +403,12 @@ function mostrarResultado(j, aplicado) {
   $('tituloNovo').innerHTML = `Novo grupo: ${esc(nomeN)} <span class="pequeno">(principal ${n.principal})</span>`;
   $('grupoAntigo').innerHTML = desenharMini(a);
   $('grupoNovo').innerHTML = desenharMini(n);
+  desenharDetalhes(j, aplicado);
   $('tituloResultado').textContent = aplicado ? 'Separação gravada' : 'Resultado da simulação';
   $('ajudaResultado').textContent = aplicado
     ? 'A separação foi gravada no banco. Confira os dois cadastros no PEC.'
     : 'Nada foi gravado ainda. Todas as verificações passaram. Confira como os dois grupos ficariam.';
-  $('acoesAplicar').classList.toggle('oculto', aplicado);
+  $('acoesAplicar').classList.toggle('oculto', aplicado || !compativel);
   msg('msgResultado', aplicado ? 'ok' : 'info', aplicado
     ? `Gravado. Backup das linhas anteriores salvo em <b>backups\\${esc(j.backup)}</b>.`
     : 'Simulação concluída sem erros (ROLLBACK).');

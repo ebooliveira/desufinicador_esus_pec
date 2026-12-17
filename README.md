@@ -15,10 +15,15 @@ O PEC não oferece uma opção para desfazer uma unificação. Este programa faz
 ## Como usar
 
 1. Dê dois cliques em **`Abrir Desunificador.bat`**. A tela abre no navegador em `http://localhost:8765/`.
-2. **Conectar:** informe servidor, porta, banco, usuário e senha do PostgreSQL do e-SUS. A senha fica só na memória do programa.
+2. **Conectar:** informe servidor, porta, banco, usuário e senha do PostgreSQL do e-SUS. A senha fica só na memória do programa. Ao conectar, o programa faz uma **checagem de compatibilidade**: confere se existem todas as tabelas, colunas e a sequence de que depende, e mostra a versão do PEC detectada. Se faltar algo obrigatório, a gravação fica bloqueada.
 3. **Buscar:** digite nome, CPF ou CNS de qualquer cadastro. Aparece o cadastro principal do grupo em que ele está.
 4. **Escolher:** marque **Separar** nos cadastros que pertencem a outra pessoa. O que difere do cadastro principal (nome, mãe, CPF, CNS) aparece em vermelho. Escolha o **novo principal** (o programa sugere o que tem CPF e mais atendimentos).
-5. **Simular:** mostra como os dois grupos ficariam. Nada é gravado.
+5. **Simular:** mostra como os dois grupos ficariam. Nada é gravado. O painel **Detalhes técnicos** mostra:
+   - o passo a passo, com quantas linhas cada comando altera em cada tabela;
+   - os dados de outras tabelas que acompanham os prontuários separados (atendimentos, vacinas, odontologia etc.);
+   - os dados que ficam presos aos cadastros (vínculo com equipe, núcleo familiar etc.);
+   - um aviso sobre as tabelas de relatório (DW), com a consulta para verificar divergências;
+   - os comandos SQL completos da transação.
 6. **Gravar no banco:** só aparece depois de uma simulação com a mesma seleção, e pede confirmação.
 
 Para fechar, clique em **Encerrar** na tela ou feche a janela do PowerShell.
@@ -60,8 +65,14 @@ Os atendimentos não são movidos: eles continuam no prontuário do cadastro ond
 - Não corrige o que já foi enviado ao Centralizador/SISAB. A Ficha de Cadastro Individual da pessoa separada deve ser refeita pelo ACS.
 - Não move atendimentos entre prontuários.
 
+## Informações técnicas
+
+Detalhes de como o PEC unifica cadastros, tabelas envolvidas, integridade (chaves estrangeiras), tabelas de relatório e como desfazer uma separação: veja [TECNICO.md](TECNICO.md).
+
 ## Arquivos
 
 - `desunificador.ps1`: servidor local e regras de banco
 - `tela.html`: interface
 - `Abrir Desunificador.bat`: atalho para abrir
+- `TECNICO.md`: documentação técnica
+- `LICENSE`: licença MIT
