@@ -12,6 +12,21 @@ O PEC não oferece uma opção para desfazer uma unificação. Este programa faz
 - O `psql.exe` que acompanha a instalação do e-SUS (`C:\Program Files\e-SUS\database\current\bin\psql.exe`); se estiver em outro lugar, use `-Psql "caminho\psql.exe"`
 - Nenhuma outra instalação é necessária
 
+## Como baixar
+
+1. Nesta página do GitHub, clique no botão verde **Code** e depois em **Download ZIP**.
+2. Extraia o ZIP numa pasta do computador onde o banco do e-SUS está (ou de um computador que acesse esse banco), por exemplo `C:\Desunificador`. Não rode de dentro do ZIP.
+3. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**. O programa é só texto (PowerShell e HTML): você pode abrir os arquivos no Bloco de Notas e conferir o que ele faz.
+
+Não é preciso instalar nada.
+
+## Antes de usar no banco de produção
+
+1. Faça um backup completo do banco (`pg_dump`) ou use uma **cópia** do banco para testar primeiro.
+2. Na cópia, simule e grave um caso real e confira no PEC as abas **Unificações** e **Histórico** dos dois cidadãos.
+3. Só então use em produção, fora do horário de atendimento.
+4. Guarde a pasta `backups/` que o programa gera: ela permite desfazer uma separação (veja [TECNICO.md](TECNICO.md)).
+
 ## Como usar
 
 1. Dê dois cliques em **`Abrir Desunificador.bat`**. A tela abre no navegador em `http://localhost:8765/`.
