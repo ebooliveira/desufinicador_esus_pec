@@ -17,7 +17,7 @@ O PEC não oferece uma opção para desfazer uma unificação. Este programa faz
 1. Dê dois cliques em **`Abrir Desunificador.bat`**. A tela abre no navegador em `http://localhost:8765/`.
 2. **Conectar:** informe servidor, porta, banco, usuário e senha do PostgreSQL do e-SUS. A senha fica só na memória do programa. Ao conectar, o programa faz uma **checagem de compatibilidade**: confere se existem todas as tabelas, colunas e a sequence de que depende, e mostra a versão do PEC detectada. Se faltar algo obrigatório, a gravação fica bloqueada.
 3. **Buscar:** digite nome, CPF ou CNS de qualquer cadastro. Aparece o cadastro principal do grupo em que ele está.
-4. **Escolher:** marque **Separar** nos cadastros que pertencem a outra pessoa. O que difere do cadastro principal (nome, mãe, CPF, CNS) aparece em vermelho. Escolha o **novo principal** (o programa sugere o que tem CPF e mais atendimentos).
+4. **Escolher:** cada cadastro do grupo aparece num cartão, com o que difere do principal em vermelho e a etiqueta "parece outra pessoa" quando nome, mãe ou CPF não batem (há um atalho para marcar todos esses). Marque **"É de outra pessoa"** nos cadastros que pertencem a outra pessoa e escolha o **novo principal** (o programa sugere o que tem CPF e mais atendimentos). Um resumo mostra, em tempo real, quantos cadastros e atendimentos ficam em cada grupo.
 5. **Simular:** mostra como os dois grupos ficariam. Nada é gravado. O painel **Detalhes técnicos** mostra:
    - o passo a passo, com quantas linhas cada comando altera em cada tabela;
    - os dados de outras tabelas que acompanham os prontuários separados (atendimentos, vacinas, odontologia etc.);

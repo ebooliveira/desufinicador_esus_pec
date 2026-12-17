@@ -6,216 +6,595 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root {
-    --azul: #1351b4; --azul-claro: #e8f0fc; --verde: #168821; --verde-claro: #e3f4e5;
-    --vermelho: #c4161c; --vermelho-claro: #fde8e8; --amarelo: #8a6d00; --amarelo-claro: #fff5cc;
-    --cinza: #555; --borda: #d6d9de; --fundo: #f4f6f9;
+    --azul: #1351b4; --azul-escuro: #0c326f; --azul-claro: #e8f0fc;
+    --verde: #168821; --verde-claro: #e3f4e5;
+    --vermelho: #c4161c; --vermelho-claro: #fde8e8;
+    --amarelo: #7a5c00; --amarelo-claro: #fff5cc; --laranja: #ffcd07;
+    --texto: #1b1b1b; --cinza: #5c6370; --cinza-claro: #eef1f5; --borda: #d6d9de; --fundo: #f4f6f9;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 "Segoe UI", Roboto, Arial, sans-serif; color: #1b1b1b; background: var(--fundo); }
-  header { background: var(--azul); color: #fff; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; }
-  header h1 { margin: 0; font-size: 19px; font-weight: 600; }
-  header .status { font-size: 13px; opacity: .9; }
-  main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 60px; }
-  section { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 18px 20px; margin-bottom: 16px; }
-  section h2 { margin: 0 0 4px; font-size: 16px; display: flex; align-items: center; gap: 10px; }
-  .passo { background: var(--azul); color: #fff; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
-  .ajuda { color: var(--cinza); font-size: 13.5px; margin: 0 0 12px; }
-  .linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
-  label.campo { display: flex; flex-direction: column; font-size: 12.5px; color: var(--cinza); gap: 3px; }
-  input[type=text], input[type=password], input[type=number], select { font: inherit; padding: 7px 10px; border: 1px solid #b8bec7; border-radius: 6px; min-width: 0; }
-  input:focus, select:focus { outline: 2px solid var(--azul); outline-offset: 0; }
-  button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--azul); background: var(--azul); color: #fff; cursor: pointer; font-weight: 500; }
+  body { margin: 0; font: 15px/1.5 "Segoe UI", Roboto, Arial, sans-serif; color: var(--texto); background: var(--fundo); }
+  a { color: var(--azul); }
+
+  header { background: var(--azul-escuro); color: #fff; }
+  .topo { max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .topo h1 { margin: 0; font-size: 19px; font-weight: 600; }
+  .topo h1 small { display: block; font-size: 12.5px; font-weight: 400; opacity: .8; }
+  .pilula { font-size: 12.5px; padding: 4px 10px; border-radius: 14px; background: rgba(255,255,255,.14); display: inline-flex; gap: 8px; align-items: center; }
+  .pilula .bola { width: 8px; height: 8px; border-radius: 50%; background: #aab; }
+  .pilula.on .bola { background: #5fd36b; }
+  .pilula a { color: #fff; }
+
+  /* Barra de etapas */
+  .etapas { background: #fff; border-bottom: 1px solid var(--borda); position: sticky; top: 0; z-index: 5; }
+  .etapas ol { max-width: 1120px; margin: 0 auto; padding: 10px 24px; list-style: none; display: flex; gap: 6px; flex-wrap: wrap; }
+  .etapas li { flex: 1; min-width: 150px; display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--cinza); padding: 6px 8px; border-radius: 6px; }
+  .etapas li .n { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--borda); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12.5px; flex: none; background: #fff; }
+  .etapas li.atual { color: var(--azul); font-weight: 600; background: var(--azul-claro); }
+  .etapas li.atual .n { border-color: var(--azul); background: var(--azul); color: #fff; }
+  .etapas li.feita { color: var(--verde); }
+  .etapas li.feita .n { border-color: var(--verde); background: var(--verde); color: #fff; }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 20px 24px 80px; }
+  section.cartao { background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 20px 22px; margin-bottom: 16px; }
+  section.cartao > h2 { margin: 0 0 4px; font-size: 17px; }
+  .sub { color: var(--cinza); margin: 0 0 14px; font-size: 14px; }
+  .oculto { display: none !important; }
+
+  /* Introdução */
+  .intro { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
+  .intro h2 { margin: 0 0 6px; font-size: 17px; }
+  .intro p { margin: 0 0 8px; font-size: 14.5px; }
+  .seguranca { background: var(--verde-claro); border-radius: 8px; padding: 12px 14px; font-size: 13.5px; }
+  .seguranca b { color: var(--verde); }
+  .seguranca ul { margin: 6px 0 0; padding-left: 18px; }
+  .seguranca li { margin-bottom: 3px; }
+
+  /* Formulários */
+  .linha { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  label.campo { display: flex; flex-direction: column; font-size: 12.5px; color: var(--cinza); gap: 4px; font-weight: 500; }
+  label.campo .dica { font-weight: 400; font-size: 11.5px; }
+  input[type=text], input[type=password], input[type=number], select { font: inherit; padding: 8px 10px; border: 1px solid #b4bac4; border-radius: 6px; min-width: 0; background: #fff; color: var(--texto); }
+  input:focus, select:focus, button:focus-visible { outline: 3px solid #8fb4f0; outline-offset: 1px; }
+  button { font: inherit; padding: 9px 18px; border-radius: 6px; border: 1px solid var(--azul); background: var(--azul); color: #fff; cursor: pointer; font-weight: 600; }
+  button:hover:not(:disabled) { filter: brightness(1.08); }
   button.sec { background: #fff; color: var(--azul); }
+  button.link { background: none; border: none; color: var(--azul); padding: 4px 0; font-weight: 500; text-decoration: underline; }
   button.perigo { background: var(--vermelho); border-color: var(--vermelho); }
+  button.grande { padding: 11px 22px; font-size: 15.5px; }
   button:disabled { opacity: .45; cursor: not-allowed; }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th { text-align: left; font-weight: 600; color: var(--cinza); font-size: 12px; text-transform: uppercase; letter-spacing: .02em; border-bottom: 2px solid var(--borda); padding: 6px 8px; }
-  td { border-bottom: 1px solid #eceef1; padding: 7px 8px; vertical-align: top; }
-  tr.clicavel { cursor: pointer; }
-  tr.clicavel:hover td { background: var(--azul-claro); }
-  tr.principal td { background: #f7f9fc; }
-  tr.marcado td { background: var(--amarelo-claro); }
+  .acoes { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
+
+  /* Mensagens */
+  .msg { padding: 10px 14px; border-radius: 6px; margin-top: 12px; font-size: 14px; border-left: 4px solid transparent; }
+  .msg.erro { background: var(--vermelho-claro); color: #8a1015; border-color: var(--vermelho); }
+  .msg.ok { background: var(--verde-claro); color: #0f5e17; border-color: var(--verde); }
+  .msg.info { background: var(--azul-claro); color: var(--azul-escuro); border-color: var(--azul); }
+  .msg.aviso { background: var(--amarelo-claro); color: var(--amarelo); border-color: var(--laranja); }
+  .msg b { font-weight: 600; }
+
+  /* Lista de busca */
+  .resultados { display: grid; gap: 8px; margin-top: 12px; }
+  .resultado { border: 1px solid var(--borda); border-radius: 8px; padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center; cursor: pointer; background: #fff; text-align: left; color: var(--texto); font-weight: 400; width: 100%; }
+  .resultado:hover { border-color: var(--azul); background: var(--azul-claro); filter: none; }
+  .resultado .nome { font-weight: 600; }
+
+  /* Cartões de cadastro */
+  .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--cinza); margin: 4px 0 12px; }
+  .cadastros { display: grid; gap: 10px; }
+  .cad { border: 2px solid var(--borda); border-radius: 10px; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; background: #fff; transition: border-color .15s, background .15s; }
+  .cad.principal { background: #f7f9fc; border-style: dashed; }
+  .cad.separar { border-color: var(--laranja); background: #fffbea; }
+  .cad.novo-principal { border-color: var(--azul); box-shadow: 0 0 0 3px var(--azul-claro); }
+  .cad .titulo { font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .cad .dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 2px 16px; font-size: 13px; margin-top: 4px; }
+  .cad .dados span.r { color: var(--cinza); }
+  .cad .lado { text-align: right; font-size: 13px; min-width: 150px; }
+  .cad .lado .big { font-size: 20px; font-weight: 600; line-height: 1.1; }
+  .cad .controles { grid-column: 1 / -1; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--cinza-claro); padding-top: 8px; font-size: 14px; }
+  .cad .controles label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+  .cad .controles input { width: 18px; height: 18px; accent-color: var(--azul); }
   .difere { color: var(--vermelho); font-weight: 600; }
-  .tag { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 10px; background: #eceef1; color: var(--cinza); white-space: nowrap; }
+  .tag { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 10px; background: var(--cinza-claro); color: var(--cinza); white-space: nowrap; font-weight: 500; }
   .tag.azul { background: var(--azul-claro); color: var(--azul); }
   .tag.verde { background: var(--verde-claro); color: var(--verde); }
   .tag.vermelho { background: var(--vermelho-claro); color: var(--vermelho); }
-  .msg { padding: 10px 14px; border-radius: 6px; margin-top: 12px; font-size: 14px; }
-  .msg.erro { background: var(--vermelho-claro); color: var(--vermelho); }
-  .msg.ok { background: var(--verde-claro); color: var(--verde); }
-  .msg.info { background: var(--azul-claro); color: var(--azul); }
-  .msg.aviso { background: var(--amarelo-claro); color: var(--amarelo); }
-  .oculto { display: none !important; }
-  .colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .caixa { border: 1px solid var(--borda); border-radius: 8px; padding: 12px 14px; }
-  .caixa h3 { margin: 0 0 8px; font-size: 14.5px; }
-  .pequeno { font-size: 12.5px; color: var(--cinza); }
-  .acoes { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
-  .modal-fundo { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 10; }
-  .modal { background: #fff; border-radius: 10px; padding: 22px 24px; max-width: 540px; width: 92%; }
-  .modal h3 { margin: 0 0 10px; }
-  .modal ul { padding-left: 20px; margin: 8px 0 14px; }
-  .carregando { opacity: .6; pointer-events: none; }
-  @media (max-width: 820px) { .colunas { grid-template-columns: 1fr; } }
+  .tag.amarelo { background: var(--amarelo-claro); color: var(--amarelo); }
+
+  .resumo-vivo { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--cinza-claro); font-size: 14px; }
+
+  /* Comparação antes/depois */
+  .comparacao { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch; margin-top: 8px; }
+  .seta { display: flex; align-items: center; font-size: 26px; color: var(--cinza); }
+  .grupo-box { border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; }
+  .grupo-box h3 { margin: 0 0 2px; font-size: 15px; }
+  .grupo-box .meta { font-size: 12.5px; color: var(--cinza); margin-bottom: 8px; }
+  .grupo-box ul { list-style: none; padding: 0; margin: 0; font-size: 13.5px; }
+  .grupo-box li { padding: 6px 0; border-top: 1px solid var(--cinza-claro); }
+  .grupo-box li:first-child { border-top: none; }
+  .o-que { margin: 14px 0 0; padding: 0; list-style: none; }
+  .o-que li { padding: 6px 0 6px 30px; position: relative; font-size: 14.5px; }
+  .o-que li::before { content: attr(data-i); position: absolute; left: 0; top: 5px; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .o-que li.ok::before { background: var(--verde-claro); color: var(--verde); }
+  .o-que li.at::before { background: var(--amarelo-claro); color: var(--amarelo); }
+
+  /* Detalhes técnicos */
   details { border: 1px solid var(--borda); border-radius: 8px; padding: 10px 14px; margin-top: 10px; background: #fafbfc; }
   details > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   details[open] > summary { margin-bottom: 10px; }
-  pre.sql { background: #1e2430; color: #e6e9ef; padding: 12px 14px; border-radius: 6px; overflow: auto; max-height: 420px; font: 12px/1.5 Consolas, "Courier New", monospace; white-space: pre; }
-  code { font: 12.5px Consolas, "Courier New", monospace; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  details.tecnico > summary { color: var(--azul-escuro); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--cinza); font-size: 11.5px; text-transform: uppercase; letter-spacing: .02em; border-bottom: 2px solid var(--borda); padding: 6px 8px; }
+  td { border-bottom: 1px solid #eceef1; padding: 6px 8px; vertical-align: top; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
+  pre.sql { background: #1e2430; color: #e6e9ef; padding: 12px 14px; border-radius: 6px; overflow: auto; max-height: 420px; font: 12px/1.5 Consolas, "Courier New", monospace; white-space: pre; }
+  code { font: 12.5px Consolas, "Courier New", monospace; background: var(--cinza-claro); padding: 1px 5px; border-radius: 4px; }
+  .pequeno { font-size: 12.5px; color: var(--cinza); }
+
+  /* Ajuda */
+  .faq details { background: #fff; }
+  .faq p { margin: 0 0 6px; font-size: 14px; }
+
+  /* Modal */
+  .modal-fundo { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  .modal { background: #fff; border-radius: 12px; padding: 22px 24px; max-width: 560px; width: 92%; }
+  .modal h3 { margin: 0 0 10px; }
+  .modal ul { padding-left: 20px; margin: 8px 0 14px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; font-size: 14px; }
+  .check input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
+
+  .carregando { opacity: .55; pointer-events: none; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: gira .7s linear infinite; vertical-align: -2px; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  @media (max-width: 820px) { .intro, .comparacao { grid-template-columns: 1fr; } .seta { justify-content: center; transform: rotate(90deg); } .cad { grid-template-columns: 1fr; } .cad .lado { text-align: left; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Desunificador de cadastros · e-SUS PEC</h1>
-  <div class="status"><span id="statusConexao">Desconectado</span> · <a href="#" id="btnSair" style="color:#fff">Encerrar</a></div>
+  <div class="topo">
+    <h1>Desunificador de cadastros<small>e-SUS APS · PEC — separa cadastros de pessoas diferentes que foram unificados por engano</small></h1>
+    <div class="pilula" id="pilula"><span class="bola"></span><span id="statusConexao">Desconectado</span> · <a href="#" id="btnSair">Encerrar programa</a></div>
+  </div>
 </header>
 
+<nav class="etapas" aria-label="Etapas">
+  <ol>
+    <li data-etapa="1" class="atual"><span class="n">1</span> Conectar ao banco</li>
+    <li data-etapa="2"><span class="n">2</span> Encontrar o cidadão</li>
+    <li data-etapa="3"><span class="n">3</span> Escolher o que separar</li>
+    <li data-etapa="4"><span class="n">4</span> Conferir e gravar</li>
+  </ol>
+</nav>
+
 <main>
+  <!-- Introdução -->
+  <section class="cartao" id="secIntro">
+    <div class="intro">
+      <div>
+        <h2>Para que serve</h2>
+        <p>Quando cadastros de <b>pessoas diferentes</b> são juntados na "Unificação de cadastros" do PEC, os atendimentos de uma aparecem no prontuário da outra. O PEC não tem um botão para desfazer.</p>
+        <p>Este programa <b>separa</b> os cadastros que são de outra pessoa e cria um grupo próprio para ela, levando junto os atendimentos, vacinas e demais registros do prontuário.</p>
+        <p class="pequeno">Em 4 etapas: conecte ao banco, encontre o cidadão, marque os cadastros que são de outra pessoa e confira o resultado antes de gravar.</p>
+      </div>
+      <div class="seguranca">
+        <b>Feito para não estragar nada</b>
+        <ul>
+          <li>Primeiro você <b>simula</b>: nada é gravado até você confirmar.</li>
+          <li><b>Nenhum dado é apagado</b>: cadastros, prontuários e atendimentos continuam no banco.</li>
+          <li>Antes de gravar, salva um <b>backup</b> das linhas alteradas.</li>
+          <li>Se qualquer verificação falhar, <b>nada é alterado</b>.</li>
+          <li>Use primeiro numa <b>cópia do banco</b>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- 1. Conexão -->
-  <section id="secConexao">
-    <h2><span class="passo">1</span> Conectar ao banco</h2>
-    <p class="ajuda">Use primeiro uma cópia de teste. A senha fica só na memória deste programa enquanto ele estiver aberto.</p>
-    <form id="formConexao" class="linha">
-      <label class="campo">Servidor <input type="text" id="cHost" value="localhost" size="14"></label>
-      <label class="campo">Porta <input type="number" id="cPorta" value="5433" style="width:90px"></label>
-      <label class="campo">Banco <input type="text" id="cBanco" value="esus" size="10"></label>
-      <label class="campo">Usuário <input type="text" id="cUsuario" value="postgres" size="12"></label>
-      <label class="campo">Senha <input type="password" id="cSenha" size="18" autocomplete="off"></label>
-      <button type="submit">Conectar</button>
+  <section class="cartao" id="sec1">
+    <h2>1. Conectar ao banco do e-SUS</h2>
+    <p class="sub">Informe os dados do PostgreSQL do PEC. Numa instalação padrão, o banco fica no próprio servidor, na porta <b>5433</b>, com o nome <b>esus</b>. A senha só fica guardada na memória deste programa enquanto ele estiver aberto.</p>
+    <form id="formConexao" class="linha" autocomplete="off">
+      <label class="campo">Servidor <input type="text" id="cHost" value="localhost" size="14"><span class="dica">"localhost" = este computador</span></label>
+      <label class="campo">Porta <input type="number" id="cPorta" value="5433" style="width:96px"><span class="dica">padrão do e-SUS: 5433</span></label>
+      <label class="campo">Banco <input type="text" id="cBanco" value="esus" size="10"><span class="dica">&nbsp;</span></label>
+      <label class="campo">Usuário <input type="text" id="cUsuario" value="postgres" size="12"><span class="dica">&nbsp;</span></label>
+      <label class="campo">Senha <input type="password" id="cSenha" size="20"><span class="dica">&nbsp;</span></label>
+      <div><button type="submit" id="btnConectar">Conectar</button><div class="dica pequeno">&nbsp;</div></div>
     </form>
     <div id="msgConexao"></div>
-    <div id="boxCompat" class="oculto" style="margin-top:12px"></div>
+    <div id="boxCompat" class="oculto"></div>
   </section>
 
   <!-- 2. Busca -->
-  <section id="secBusca" class="oculto">
-    <h2><span class="passo">2</span> Buscar o cidadão</h2>
-    <p class="ajuda">Digite nome, CPF ou CNS de qualquer um dos cadastros. Aparece o cadastro principal do grupo onde ele está.</p>
+  <section class="cartao oculto" id="sec2">
+    <h2>2. Encontrar o cidadão</h2>
+    <p class="sub">Busque por <b>nome</b>, <b>CPF</b> ou <b>CNS</b> de qualquer uma das pessoas envolvidas. O resultado mostra o <b>cadastro principal</b>, que é o cadastro que o PEC exibe para aquele grupo.</p>
     <form id="formBusca" class="linha">
       <label class="campo" style="flex:1">Nome, CPF ou CNS <input type="text" id="termo" placeholder="Ex.: 000.000.000-00 ou Maria da Silva"></label>
       <button type="submit">Buscar</button>
     </form>
     <div id="msgBusca"></div>
-    <table id="tabBusca" class="oculto" style="margin-top:12px">
-      <thead><tr><th>Cadastro</th><th>Nome</th><th>CPF</th><th>CNS</th><th>Nascimento</th><th>Mãe</th><th>Cadastros no grupo</th></tr></thead>
-      <tbody></tbody>
-    </table>
+    <div class="resultados" id="resultados"></div>
   </section>
 
   <!-- 3. Grupo -->
-  <section id="secGrupo" class="oculto">
-    <h2><span class="passo">3</span> Escolher os cadastros que vão sair do grupo</h2>
-    <p class="ajuda">Marque <b>Separar</b> nos cadastros que são de <b>outra pessoa</b>. Em vermelho, o que difere do cadastro principal.
-      Depois escolha qual deles vira o <b>principal do novo grupo</b> (de preferência o que tem CPF e mais atendimentos).</p>
-    <table id="tabGrupo">
-      <thead><tr><th>Separar</th><th>Novo principal</th><th>Cadastro</th><th>Nome</th><th>CPF</th><th>CNS</th><th>Mãe</th><th>Nasc.</th><th>Atendimentos</th></tr></thead>
-      <tbody></tbody>
-    </table>
-    <div id="boxHistorico" class="oculto" style="margin-top:14px">
-      <label class="campo" style="max-width:640px">Unificação de referência para o novo grupo
-        <select id="selHistorico"></select>
-      </label>
-      <div class="pequeno" style="margin-top:4px">A aba "Unificações" do novo cadastro principal vai mostrar esta data e profissional. Escolha a unificação em que esses cadastros foram juntados.</div>
+  <section class="cartao oculto" id="sec3">
+    <h2>3. Escolher os cadastros que são de outra pessoa</h2>
+    <p class="sub" id="explicaGrupo"></p>
+    <div class="legenda">
+      <span><span class="difere">Em vermelho</span>: diferente do cadastro principal</span>
+      <span><span class="tag amarelo">Parece outra pessoa</span>: nome ou mãe diferentes</span>
+      <span><span class="tag azul">Novo principal</span>: o cadastro que vai representar o novo grupo</span>
     </div>
+    <div id="sugestaoMarcar"></div>
+    <div class="cadastros" id="cadastros"></div>
+
+    <div id="boxHistorico" class="oculto" style="margin-top:16px">
+      <label class="campo" style="max-width:680px">Data da unificação para o histórico do novo grupo
+        <select id="selHistorico"></select>
+        <span class="dica">É a data e o profissional que vão aparecer na aba "Unificações" do novo cadastro principal. Escolha a unificação em que esses cadastros foram juntados (em geral, a mais antiga).</span>
+      </label>
+    </div>
+
+    <div class="resumo-vivo" id="resumoSelecao"></div>
     <div class="acoes">
-      <button id="btnSimular" disabled>Simular separação</button>
-      <span class="pequeno" id="resumoSelecao"></span>
+      <button id="btnSimular" class="grande" disabled>Simular separação <span class="pequeno" style="color:inherit;font-weight:400">(não grava nada)</span></button>
     </div>
     <div id="msgGrupo"></div>
-    <div class="pequeno" style="margin-top:10px">Unificações registradas neste grupo: <span id="listaUnif">-</span></div>
+    <details style="margin-top:14px"><summary>Histórico de unificações deste grupo</summary><div id="listaUnif" class="pequeno"></div></details>
   </section>
 
   <!-- 4. Resultado -->
-  <section id="secResultado" class="oculto">
-    <h2><span class="passo">4</span> <span id="tituloResultado">Resultado da simulação</span></h2>
-    <p class="ajuda" id="ajudaResultado">Nada foi gravado ainda. Confira como os dois grupos ficariam.</p>
-    <div class="colunas">
-      <div class="caixa"><h3 id="tituloAntigo"></h3><div id="grupoAntigo"></div></div>
-      <div class="caixa"><h3 id="tituloNovo"></h3><div id="grupoNovo"></div></div>
+  <section class="cartao oculto" id="sec4">
+    <h2 id="tituloResultado">4. Conferir antes de gravar</h2>
+    <p class="sub" id="ajudaResultado"></p>
+    <div class="comparacao">
+      <div class="grupo-box" id="boxAntigo"></div>
+      <div class="seta" aria-hidden="true">⇆</div>
+      <div class="grupo-box" id="boxNovo"></div>
     </div>
-    <div id="detalhesTecnicos" style="margin-top:16px"></div>
+    <ol class="o-que" id="oQueAcontece"></ol>
+
     <div class="acoes" id="acoesAplicar">
-      <button class="perigo" id="btnAplicar">Gravar no banco</button>
+      <button class="perigo grande" id="btnAplicar">Gravar no banco</button>
       <button class="sec" id="btnCancelar">Voltar e mudar a seleção</button>
     </div>
     <div id="msgResultado"></div>
+
+    <details class="tecnico" id="boxTecnico"><summary>Detalhes técnicos (para a equipe de TI)</summary><div id="detalhesTecnicos"></div></details>
+  </section>
+
+  <!-- Ajuda -->
+  <section class="cartao faq">
+    <h2>Dúvidas frequentes</h2>
+    <details><summary>Isso apaga algum dado?</summary>
+      <p>Não. Nenhum cadastro, prontuário, atendimento, vacina ou ficha é apagado. O programa só muda <b>a qual grupo</b> cada cadastro e prontuário pertence. A única coisa removida é uma linha de controle que dizia que aquele prontuário estava agrupado com o do outro cidadão.</p></details>
+    <details><summary>O que é "cadastro principal" e "grupo"?</summary>
+      <p>Quando o PEC unifica cadastros, ele cria um <b>cadastro principal</b> e liga os outros a ele, formando um <b>grupo</b>. No PEC só aparece o principal; os atendimentos de todos os cadastros do grupo aparecem juntos no prontuário dele.</p></details>
+    <details><summary>Como escolher o novo principal?</summary>
+      <p>Prefira o cadastro da outra pessoa que tem <b>CPF</b> e <b>mais atendimentos</b>. O programa já sugere um, mas você pode trocar.</p></details>
+    <details><summary>Posso desfazer depois de gravar?</summary>
+      <p>Sim, com ajuda da TI: o programa salva antes de gravar um arquivo de backup (pasta <code>backups</code>) com as linhas como estavam. Também é recomendado ter um backup completo do banco (<code>pg_dump</code>) antes de usar.</p></details>
+    <details><summary>O que este programa NÃO corrige?</summary>
+      <p>Dados pessoais trocados (nome, mãe, endereço) num cadastro que foi sobrescrito por fichas da outra pessoa; o vínculo com a equipe ("Unidade responsável") da pessoa separada; e o que já foi enviado ao Centralizador/SISAB. Para isso, o ACS deve refazer a Ficha de Cadastro Individual e, se preciso, o cadastro deve ser corrigido no PEC.</p></details>
+    <details><summary>Deu erro. E agora?</summary>
+      <p>Se aparecer erro, <b>nada foi alterado</b>: tudo é feito numa única transação. Leia a mensagem: em geral pede para recarregar a tela (alguém mexeu no cadastro ao mesmo tempo) ou para escolher outro novo principal.</p></details>
   </section>
 </main>
 
-<div class="modal-fundo oculto" id="modal">
+<div class="modal-fundo oculto" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
   <div class="modal">
-    <h3>Gravar a separação?</h3>
+    <h3 id="modalTitulo">Confirmar a gravação</h3>
     <div id="modalTexto"></div>
-    <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0 16px;font-size:14px">
-      <input type="checkbox" id="chkBackup"> Fiz backup completo do banco (pg_dump) e os profissionais não estão usando estes cadastros agora.
-    </label>
+    <label class="check"><input type="checkbox" id="chk1"> Conferi o resultado da simulação e os cadastros marcados são mesmo de outra pessoa.</label>
+    <label class="check"><input type="checkbox" id="chk2"> Fiz backup completo do banco (<code>pg_dump</code>) e ninguém está atendendo estes cidadãos agora.</label>
     <div class="acoes" style="justify-content:flex-end">
       <button class="sec" id="modalNao">Cancelar</button>
-      <button class="perigo" id="modalSim" disabled>Gravar</button>
+      <button class="perigo" id="modalSim" disabled>Gravar agora</button>
     </div>
   </div>
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const esc = (v) => (v === null || v === undefined || v === '') ? '<span class="pequeno">-</span>'
+const esc = (v) => (v === null || v === undefined || v === '') ? '<span class="pequeno">—</span>'
   : String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const txt = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = (v) => (v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const fmtCpf = (v) => v && v.length === 11 ? `${v.slice(0,3)}.${v.slice(3,6)}.${v.slice(6,9)}-${v.slice(9)}` : v;
+const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 
-let grupo = null;            // grupo carregado
-let simulado = null;         // seleção que foi simulada com sucesso
+let grupo = null, simulado = null, compativel = false, escolhaManual = false;
 
 async function api(caminho, dados) {
-  const r = await fetch(caminho, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Desunificador': '1' }, body: JSON.stringify(dados || {}) });
+  let r;
+  try {
+    r = await fetch(caminho, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Desunificador': '1' }, body: JSON.stringify(dados || {}) });
+  } catch { throw new Error('O programa não está respondendo. Verifique se a janela do Desunificador ainda está aberta.'); }
   const j = await r.json();
   if (!j.ok) throw new Error(j.erro || 'Erro desconhecido');
   return j;
 }
-function msg(alvo, tipo, texto) { $(alvo).innerHTML = texto ? `<div class="msg ${tipo}">${texto}</div>` : ''; }
-async function ocupado(el, fn) { el.classList.add('carregando'); try { await fn(); } finally { el.classList.remove('carregando'); } }
+function msg(alvo, tipo, texto) { $(alvo).innerHTML = texto ? `<div class="msg ${tipo}" role="${tipo === 'erro' ? 'alert' : 'status'}">${texto}</div>` : ''; }
+async function ocupado(el, botao, fn) {
+  el.classList.add('carregando');
+  const original = botao ? botao.innerHTML : null;
+  if (botao) botao.innerHTML = '<span class="spinner"></span> Aguarde…';
+  try { await fn(); } finally { el.classList.remove('carregando'); if (botao) botao.innerHTML = original; }
+}
+function etapa(n) {
+  document.querySelectorAll('.etapas li').forEach(li => {
+    const e = +li.dataset.etapa;
+    li.classList.toggle('atual', e === n); li.classList.toggle('feita', e < n);
+  });
+}
+function mostrar(id) { $(id).classList.remove('oculto'); $(id).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 
-// 1. Conexão
+/* ---------- 1. Conexão ---------- */
 $('formConexao').addEventListener('submit', (e) => {
   e.preventDefault();
-  ocupado($('secConexao'), async () => {
+  ocupado($('sec1'), $('btnConectar'), async () => {
+    msg('msgConexao'); $('boxCompat').classList.add('oculto');
     try {
       const j = await api('/api/conectar', { host: $('cHost').value.trim(), porta: +$('cPorta').value, banco: $('cBanco').value.trim(), usuario: $('cUsuario').value.trim(), senha: $('cSenha').value });
       const versao = (j.dados.versao || '').split(',')[0];
-      msg('msgConexao', 'ok', `Conectado ao banco <b>${esc(j.dados.banco)}</b> em ${esc($('cHost').value)}:${esc($('cPorta').value)} (${esc(versao)}).`);
-      desenharCompat(j.dados);
+      msg('msgConexao', 'ok', `Conectado ao banco <b>${txt(j.dados.banco)}</b> em ${txt($('cHost').value)}:${txt($('cPorta').value)} <span class="pequeno">(${txt(versao)})</span>.`);
       $('statusConexao').textContent = `Conectado: ${$('cHost').value}:${$('cPorta').value}/${$('cBanco').value}`;
-      $('secBusca').classList.remove('oculto');
-      $('termo').focus();
-    } catch (err) { msg('msgConexao', 'erro', 'Não conectou: ' + esc(err.message)); }
+      $('pilula').classList.add('on');
+      desenharCompat(j.dados);
+      etapa(2); mostrar('sec2'); $('termo').focus();
+    } catch (err) {
+      msg('msgConexao', 'erro', `<b>Não conectou.</b> ${txt(err.message)}<br><span class="pequeno">Confira servidor, porta, usuário e senha. Se o banco estiver em outro computador, use o endereço dele no campo "Servidor".</span>`);
+    }
   });
 });
 
-let compativel = false;
 function desenharCompat(d) {
   compativel = !!d.compativel;
   const itens = d.itens || [];
   const faltam = itens.filter(i => !i.ok && i.obrigatorio), opcionais = itens.filter(i => !i.ok && !i.obrigatorio);
   const vPec = d.versaoPec || 'não identificada';
   const mesma = d.versaoPec && d.versaoPec === d.versaoTestada;
-  let html = `<div class="msg ${compativel ? (mesma ? 'ok' : 'aviso') : 'erro'}">
-    <b>Compatibilidade:</b> ${compativel ? 'a estrutura do banco tem tudo de que o programa precisa.' : 'faltam itens obrigatórios. A gravação está bloqueada; só é possível consultar.'}
-    <br>Versão do PEC detectada: <b>${esc(vPec)}</b> · versão em que o programa foi testado: <b>${esc(d.versaoTestada)}</b>.
-    ${compativel && !mesma ? '<br>Versão diferente da testada: simule e confira o resultado no PEC antes de gravar.' : ''}
-  </div>`;
-  if (faltam.length) html += `<div class="msg erro">Faltando: ${faltam.map(i => `<code>${esc(i.item)}</code> (${esc(i.uso)})`).join(', ')}</div>`;
-  if (opcionais.length) html += `<div class="msg aviso">Opcional ausente: ${opcionais.map(i => `<code>${esc(i.item)}</code> (${esc(i.uso)})`).join(', ')}</div>`;
-  html += `<details><summary>Itens verificados (${itens.length})</summary>
-    <table><thead><tr><th>Item</th><th>Uso</th><th>Situação</th></tr></thead><tbody>
-    ${itens.map(i => `<tr><td><code>${esc(i.item)}</code></td><td>${esc(i.uso)}</td>
+  let html;
+  if (!compativel) {
+    html = `<div class="msg erro"><b>Este banco não é compatível com o programa.</b> Faltam itens de que ele precisa, então a gravação está bloqueada (você ainda pode consultar).<br>Faltando: ${faltam.map(i => `<code>${txt(i.item)}</code>`).join(', ')}</div>`;
+  } else if (!mesma) {
+    html = `<div class="msg aviso"><b>Banco compatível, mas com versão do PEC diferente da testada.</b> Detectada: <b>${txt(vPec)}</b> · testada: <b>${txt(d.versaoTestada)}</b>. A estrutura necessária existe; simule e confira o resultado no PEC antes de gravar.</div>`;
+  } else {
+    html = `<div class="msg ok"><b>Banco compatível.</b> PEC ${txt(vPec)}, a mesma versão em que o programa foi testado.</div>`;
+  }
+  if (opcionais.length) html += `<div class="msg info">Item opcional ausente: ${opcionais.map(i => `<code>${txt(i.item)}</code> (${txt(i.uso)})`).join(', ')}. O programa funciona, só sem esse recurso.</div>`;
+  html += `<details class="tecnico"><summary>O que foi verificado (${itens.length} itens)</summary>
+    <p class="pequeno" style="margin-top:0">Tabelas, colunas e sequence que o programa usa. Se algum item obrigatório faltar, a estrutura do banco mudou e o programa não grava nada.</p>
+    <table><thead><tr><th>Item</th><th>Para quê</th><th>Situação</th></tr></thead><tbody>
+    ${itens.map(i => `<tr><td><code>${txt(i.item)}</code></td><td>${txt(i.uso)}</td>
       <td>${i.ok ? '<span class="tag verde">ok</span>' : `<span class="tag ${i.obrigatorio ? 'vermelho' : ''}">${i.obrigatorio ? 'faltando' : 'ausente (opcional)'}</span>`}</td></tr>`).join('')}
     </tbody></table></details>`;
   $('boxCompat').innerHTML = html;
   $('boxCompat').classList.remove('oculto');
 }
 
-// Painel técnico do resultado
+/* ---------- 2. Busca ---------- */
+$('formBusca').addEventListener('submit', (e) => {
+  e.preventDefault();
+  ocupado($('sec2'), null, async () => {
+    msg('msgBusca'); $('resultados').innerHTML = '';
+    try {
+      const j = await api('/api/buscar', { termo: $('termo').value });
+      const lista = j.dados || [];
+      if (!lista.length) { msg('msgBusca', 'info', 'Nenhum cadastro encontrado. Tente só parte do nome, ou o CPF/CNS sem pontos.'); return; }
+      $('resultados').innerHTML = lista.map(c => `
+        <button type="button" class="resultado" data-id="${c.id}">
+          <div>
+            <div class="nome">${txt(c.nome)} ${c.ativo ? '' : '<span class="tag vermelho">inativo</span>'}</div>
+            <div class="pequeno">CPF ${esc(fmtCpf(c.cpf))} · CNS ${esc(c.cns)} · Nasc. ${esc(c.nasc)} · Mãe: ${esc(c.mae)}</div>
+          </div>
+          <div>${c.membros > 1 ? `<span class="tag amarelo">${c.membros} cadastros unificados</span>` : '<span class="tag">sem unificação</span>'} <span class="pequeno">nº ${c.id}</span></div>
+        </button>`).join('');
+      msg('msgBusca', 'info', `${plural(lista.length, 'resultado', 'resultados')}. Clique no cidadão para ver os cadastros que foram unificados nele.`);
+    } catch (err) { msg('msgBusca', 'erro', txt(err.message)); }
+  });
+});
+$('resultados').addEventListener('click', (e) => { const b = e.target.closest('.resultado'); if (b) carregarGrupo(+b.dataset.id); });
+
+/* ---------- 3. Grupo ---------- */
+async function carregarGrupo(id) {
+  simulado = null; $('sec4').classList.add('oculto'); msg('msgGrupo');
+  await ocupado($('sec2'), null, async () => {
+    try {
+      const j = await api('/api/grupo', { principal: id });
+      grupo = j.dados;
+      if (grupo.membros.length < 2) {
+        msg('msgBusca', 'info', 'Este cidadão não tem cadastros unificados: não há nada para separar.');
+        $('sec3').classList.add('oculto'); return;
+      }
+      escolhaManual = false;
+      desenharGrupo();
+      etapa(3); mostrar('sec3');
+    } catch (err) { msg('msgBusca', 'erro', txt(err.message)); }
+  });
+}
+
+const dif = (a, b) => norm(a) && norm(b) && norm(a) !== norm(b);
+function diferencas(m, p) {
+  const d = [];
+  if (dif(m.nome, p.nome)) d.push('nome');
+  if (dif(m.mae, p.mae)) d.push('mãe');
+  if (m.cpf && p.cpf && m.cpf !== p.cpf) d.push('CPF');
+  if (m.cns && p.cns && m.cns !== p.cns) d.push('CNS');
+  if (m.nasc && p.nasc && m.nasc !== p.nasc) d.push('nascimento');
+  return d;
+}
+const pareceOutra = (m, p) => dif(m.nome, p.nome) || dif(m.mae, p.mae) || (m.cpf && p.cpf && m.cpf !== p.cpf);
+
+function desenharGrupo() {
+  const p = grupo.membros.find(m => m.principal);
+  const outros = grupo.membros.filter(m => !m.principal);
+  $('explicaGrupo').innerHTML = `O cadastro principal <b>${txt(p.nome)}</b> (nº ${p.id}) tem <b>${plural(outros.length, 'outro cadastro unificado', 'outros cadastros unificados')}</b>. ` +
+    `Marque <b>"É de outra pessoa"</b> nos cadastros que <b>não</b> são de ${txt(p.nome)}. Eles vão sair deste grupo e formar um grupo próprio.`;
+
+  const suspeitos = outros.filter(m => pareceOutra(m, p));
+  $('sugestaoMarcar').innerHTML = suspeitos.length
+    ? `<div class="msg aviso" style="margin-top:0">${plural(suspeitos.length, 'cadastro tem', 'cadastros têm')} nome, mãe ou CPF diferentes do principal: ${suspeitos.map(m => `<b>nº ${m.id}</b>`).join(', ')}.
+       <button type="button" class="link" id="btnMarcarSugeridos">Marcar esses como "outra pessoa"</button></div>`
+    : `<div class="msg info" style="margin-top:0">Nenhum cadastro tem nome, mãe ou CPF diferentes do principal. Confira com atenção antes de separar.</div>`;
+
+  $('cadastros').innerHTML = grupo.membros.map(m => {
+    const ehP = m.principal;
+    const d = ehP ? [] : diferencas(m, p);
+    const c = (campo) => d.includes(campo) ? 'difere' : '';
+    const atend = m.atendimentos
+      ? `<div class="big">${m.atendimentos}</div><div>${m.atendimentos === 1 ? 'atendimento' : 'atendimentos'}</div><div class="pequeno">${esc(m.primeiro)} a ${esc(m.ultimo)}</div>`
+      : `<div class="big" style="color:var(--cinza)">0</div><div class="pequeno">sem atendimentos</div>`;
+    return `<div class="cad ${ehP ? 'principal' : ''}" data-id="${m.id}">
+      <div>
+        <div class="titulo"><span class="${c('nome')}">${txt(m.nome)}</span>
+          ${ehP ? '<span class="tag azul">cadastro principal: fica onde está</span>' : ''}
+          ${!ehP && pareceOutra(m, p) ? '<span class="tag amarelo">parece outra pessoa</span>' : ''}
+          <span class="pequeno">nº ${m.id}</span></div>
+        <div class="dados">
+          <div><span class="r">CPF</span> <span class="${c('CPF')}">${esc(fmtCpf(m.cpf))}</span></div>
+          <div><span class="r">CNS</span> <span class="${c('CNS')}">${esc(m.cns)}</span></div>
+          <div><span class="r">Nascimento</span> <span class="${c('nascimento')}">${esc(m.nasc)}</span></div>
+          <div><span class="r">Mãe</span> <span class="${c('mãe')}">${esc(m.mae)}</span></div>
+        </div>
+        ${d.length ? `<div class="pequeno" style="margin-top:4px">Diferente do principal: <span class="difere">${d.join(', ')}</span></div>` : ''}
+      </div>
+      <div class="lado">${atend}</div>
+      ${ehP ? '' : `<div class="controles">
+        <label><input type="checkbox" class="chkSep" value="${m.id}"> É de outra pessoa (separar)</label>
+        <label class="lblP" style="opacity:.4"><input type="radio" name="novoP" class="radP" value="${m.id}" disabled> Usar como principal do novo grupo</label>
+        <span class="tag azul oculto sugerido">novo principal</span>
+      </div>`}
+    </div>`;
+  }).join('');
+
+  const unif = grupo.unificacoes || [];
+  $('listaUnif').innerHTML = unif.length
+    ? '<ul style="margin:0;padding-left:18px">' + unif.map(u => `<li>${txt(u.data)}, por ${esc(u.profissional)} <span class="pequeno">(cadastro nº ${u.cadastro})</span></li>`).join('') + '</ul>'
+    : 'Nenhum registro de unificação.';
+  $('selHistorico').innerHTML = unif.map(u => `<option value="${u.id}">${txt(u.data)} — ${txt(u.profissional || 'profissional não informado')}</option>`).join('');
+  atualizarSelecao();
+}
+
+function selecao() {
+  const separar = [...document.querySelectorAll('.chkSep:checked')].map(c => +c.value);
+  const r = document.querySelector('.radP:checked');
+  return { separar, novoPrincipal: r ? +r.value : null };
+}
+
+function atualizarSelecao(e) {
+  if (e && e.target && e.target.classList.contains('radP')) escolhaManual = true;
+  const marcados = new Set(selecao().separar);
+  document.querySelectorAll('.radP').forEach(r => {
+    r.disabled = !marcados.has(+r.value);
+    r.closest('.lblP').style.opacity = r.disabled ? .4 : 1;
+    if (r.disabled && r.checked) { r.checked = false; escolhaManual = false; }
+  });
+  if (marcados.size && (!escolhaManual || !document.querySelector('.radP:checked'))) {
+    const cand = grupo.membros.filter(m => marcados.has(m.id))
+      .sort((a, b) => (!!b.cpf - !!a.cpf) || (b.atendimentos - a.atendimentos) || (b.id - a.id))[0];
+    document.querySelector(`.radP[value="${cand.id}"]`).checked = true;
+  }
+  const s = selecao();
+  document.querySelectorAll('.cad').forEach(c => {
+    const id = +c.dataset.id;
+    c.classList.toggle('separar', marcados.has(id));
+    c.classList.toggle('novo-principal', id === s.novoPrincipal);
+    const t = c.querySelector('.sugerido'); if (t) t.classList.toggle('oculto', id !== s.novoPrincipal);
+  });
+  $('boxHistorico').classList.toggle('oculto', s.separar.length < 2 || !(grupo.unificacoes || []).length);
+  $('btnSimular').disabled = !s.separar.length || !s.novoPrincipal;
+
+  const p = grupo.membros.find(m => m.principal);
+  if (!s.separar.length) {
+    $('resumoSelecao').innerHTML = 'Nenhum cadastro marcado ainda. Marque <b>"É de outra pessoa"</b> nos cadastros que não são de ' + txt(p.nome) + '.';
+  } else {
+    const sep = grupo.membros.filter(m => marcados.has(m.id));
+    const fica = grupo.membros.filter(m => !marcados.has(m.id));
+    const np = grupo.membros.find(m => m.id === s.novoPrincipal);
+    const soma = (l) => l.reduce((t, m) => t + (+m.atendimentos || 0), 0);
+    $('resumoSelecao').innerHTML = `<b>Resumo:</b> ${plural(sep.length, 'cadastro vai', 'cadastros vão')} sair do grupo de <b>${txt(p.nome)}</b> e formar o grupo de <b>${txt(np.nome)}</b> (nº ${np.id}), com ${plural(soma(sep), 'atendimento', 'atendimentos')}. ` +
+      `${txt(p.nome)} fica com ${plural(fica.length, 'cadastro', 'cadastros')} e ${plural(soma(fica), 'atendimento', 'atendimentos')}.`;
+  }
+  simulado = null; $('sec4').classList.add('oculto'); etapa(3);
+}
+$('cadastros').addEventListener('change', atualizarSelecao);
+$('sugestaoMarcar').addEventListener('click', (e) => {
+  if (e.target.id !== 'btnMarcarSugeridos') return;
+  const p = grupo.membros.find(m => m.principal);
+  grupo.membros.filter(m => !m.principal && pareceOutra(m, p)).forEach(m => { document.querySelector(`.chkSep[value="${m.id}"]`).checked = true; });
+  atualizarSelecao();
+});
+
+function pedido(aplicar) {
+  const s = selecao();
+  const p = grupo.membros.find(m => m.principal);
+  return { principalAtual: p.id, separar: s.separar, novoPrincipal: s.novoPrincipal,
+           unificacaoReferencia: s.separar.length > 1 ? (+$('selHistorico').value || null) : null, aplicar };
+}
+
+/* ---------- 4. Simulação e resultado ---------- */
+$('btnSimular').addEventListener('click', () => {
+  msg('msgGrupo');
+  ocupado($('sec3'), $('btnSimular'), async () => {
+    try {
+      const req = pedido(false);
+      const j = await api('/api/desunificar', req);
+      simulado = JSON.stringify(req);
+      mostrarResultado(j, false);
+    } catch (err) { msg('msgGrupo', 'erro', `<b>A simulação parou e nada foi alterado.</b> ${txt(err.message)}`); }
+  });
+});
+
+function boxGrupo(g, titulo) {
+  const p = g.membros.find(m => m.principal) || {};
+  const total = g.membros.reduce((s, m) => s + (+m.atendimentos || 0), 0);
+  return `<h3>${titulo}</h3>
+    <div class="meta"><b>${txt(p.nome)}</b> · principal nº ${g.principal} · ${plural(g.membros.length, 'cadastro', 'cadastros')} · ${plural(total, 'atendimento', 'atendimentos')}</div>
+    <ul>${g.membros.map(m => `<li><b>nº ${m.id}</b> ${m.principal ? '<span class="tag azul">principal</span>' : ''} ${txt(m.nome)}
+      <div class="pequeno">CPF ${esc(fmtCpf(m.cpf))} · CNS ${esc(m.cns)} · Mãe: ${esc(m.mae)} · ${plural(+m.atendimentos || 0, 'atendimento', 'atendimentos')}</div></li>`).join('')}</ul>`;
+}
+
+function mostrarResultado(j, aplicado) {
+  const a = j.dados.grupoAntigo, n = j.dados.grupoNovo, imp = j.dados.impacto || [];
+  const nomeN = (n.membros.find(m => m.principal) || {}).nome, nomeA = (a.membros.find(m => m.principal) || {}).nome;
+  $('tituloResultado').textContent = aplicado ? '4. Separação gravada' : '4. Conferir antes de gravar';
+  $('ajudaResultado').innerHTML = aplicado
+    ? 'A separação foi <b>gravada</b> no banco. Confira os dois cidadãos no PEC.'
+    : 'Esta é uma <b>simulação</b>: o programa fez a separação, conferiu tudo e <b>desfez</b>. Nada foi gravado. Veja como os dois grupos vão ficar:';
+  $('boxAntigo').innerHTML = boxGrupo(a, 'Continua como está');
+  $('boxNovo').innerHTML = boxGrupo(n, 'Novo grupo');
+
+  const soma = (t) => imp.filter(i => i.tipo === t).reduce((s, i) => s + (+i.linhas || 0), 0);
+  const atend = (imp.find(i => i.tabela === 'tb_atend') || {}).linhas || 0;
+  const outrosPront = soma('prontuario') - atend;
+  const dw = imp.find(i => i.tipo === 'relatorio' && i.linhas > 0);
+  const itens = [
+    ['ok', `${plural(n.membros.length, 'cadastro passa', 'cadastros passam')} a formar o grupo de <b>${txt(nomeN)}</b>, que volta a aparecer no PEC como um cidadão separado.`],
+    ['ok', `${plural(atend, 'atendimento vai', 'atendimentos vão')} junto${outrosPront > 0 ? `, além de ${plural(outrosPront, 'outro registro', 'outros registros')} do prontuário (vacinas, odontologia, antecedentes, histórico…)` : ''}.`],
+    ['ok', `<b>${txt(nomeA)}</b> continua com os demais cadastros e atendimentos.`],
+    ['ok', 'Nenhum cadastro, prontuário ou atendimento é apagado.'],
+    ['at', `Depois: peça ao ACS para refazer a <b>Ficha de Cadastro Individual</b> de ${txt(nomeN)}. Sem ela, a "Unidade responsável" fica vazia no PEC.`],
+  ];
+  if (dw) itens.push(['at', 'Os <b>relatórios</b> do PEC podem continuar contando estes cadastros junto com o grupo antigo até o processamento do PEC atualizar (veja os detalhes técnicos).']);
+  $('oQueAcontece').innerHTML = `<li style="padding-left:0;font-weight:600">O que ${aplicado ? 'aconteceu' : 'vai acontecer'}:</li>` +
+    itens.map(([t, h]) => `<li class="${t}" data-i="${t === 'ok' ? '✓' : '!'}">${h}</li>`).join('');
+
+  $('acoesAplicar').classList.toggle('oculto', aplicado || !compativel);
+  if (aplicado) {
+    msg('msgResultado', 'ok', `<b>Gravado com sucesso.</b> Backup das linhas anteriores: <code>backups\\${txt(j.backup)}</code>.<br>
+      Próximos passos: abra os dois cidadãos no PEC e confira as abas <b>Unificações</b> e <b>Histórico</b>.`);
+  } else if (!compativel) {
+    msg('msgResultado', 'erro', 'A gravação está bloqueada porque este banco não passou na checagem de compatibilidade (etapa 1).');
+  } else {
+    msg('msgResultado', 'info', 'Se estiver tudo certo, clique em <b>Gravar no banco</b>. Se algo estiver errado, volte e mude a seleção.');
+  }
+  desenharDetalhes(j, aplicado);
+  etapa(4); mostrar('sec4');
+}
+
 const nomesTabela = {
   tb_atend: 'Atendimentos', tb_vacinacao: 'Vacinação', tb_agendado: 'Agendamentos', tb_antecedente: 'Antecedentes',
   tb_alergia: 'Alergias', tb_problema: 'Problemas/condições', tb_medicamento_uso_continuo: 'Medicamentos de uso contínuo',
@@ -227,227 +606,81 @@ const nomesTabela = {
   tb_lista_espera: 'Lista de espera', tb_cidadao_aldeado: 'Cidadão aldeado', tb_periodo_ausencia: 'Períodos de ausência',
   tb_dim_cidadao_pec_grupo: 'Grupo do cidadão nos relatórios (DW)'
 };
-const nomeTab = (t) => nomesTabela[t] ? `${nomesTabela[t]} <span class="pequeno"><code>${esc(t)}</code></span>` : `<code>${esc(t)}</code>`;
+const nomeTab = (t) => nomesTabela[t] ? `${nomesTabela[t]} <span class="pequeno"><code>${txt(t)}</code></span>` : `<code>${txt(t)}</code>`;
 
 function desenharDetalhes(j, aplicado) {
   const passos = j.dados.passos || [], imp = j.dados.impacto || [];
   const pront = imp.filter(i => i.tipo === 'prontuario'), cad = imp.filter(i => i.tipo === 'cadastro'), rel = imp.filter(i => i.tipo === 'relatorio');
   const tabImp = (lista) => lista.length
     ? `<table><thead><tr><th>Tabela</th><th>Ligação</th><th class="num">Registros</th></tr></thead><tbody>
-       ${lista.map(i => `<tr><td>${nomeTab(i.tabela)}</td><td><code>${esc(i.coluna)}</code></td><td class="num">${i.linhas}</td></tr>`).join('')}</tbody></table>`
+       ${lista.map(i => `<tr><td>${nomeTab(i.tabela)}</td><td><code>${txt(i.coluna)}</code></td><td class="num">${i.linhas}</td></tr>`).join('')}</tbody></table>`
     : '<div class="pequeno">Nenhum registro.</div>';
   const dw = rel.find(r => r.linhas > 0);
-  let html = `<h3 style="margin:0 0 6px;font-size:15px">Detalhes técnicos</h3>
-  <div class="pequeno">Tudo abaixo roda numa única transação, com as linhas do grupo bloqueadas (<code>FOR UPDATE</code>, <code>lock_timeout</code> 10 s).
-    ${aplicado ? 'Resultado: <b>COMMIT</b> (gravado).' : 'Resultado: <b>ROLLBACK</b> (nada gravado).'}</div>
-
-  <details open><summary>Passo a passo: o que ${aplicado ? 'foi' : 'seria'} alterado no banco</summary>
+  let html = `<p class="pequeno" style="margin-top:0">Tudo roda numa única transação, com as linhas do grupo bloqueadas (<code>FOR UPDATE</code>, <code>lock_timeout</code> 10 s), com verificações antes e depois.
+    Resultado: <b>${aplicado ? 'COMMIT (gravado)' : 'ROLLBACK (nada gravado)'}</b>.</p>
+  <details open><summary>Passo a passo no banco</summary>
     <table><thead><tr><th>#</th><th>Tabela</th><th>Operação</th><th class="num">Linhas</th><th>O que faz</th></tr></thead><tbody>
-    ${passos.map(p => `<tr><td>${p.ordem}</td><td><code>${esc(p.tabela)}</code></td><td>${esc(p.operacao)}</td><td class="num">${p.linhas}</td><td>${esc(p.descricao)}</td></tr>`).join('')}
+    ${passos.map(p => `<tr><td>${p.ordem}</td><td><code>${txt(p.tabela)}</code></td><td>${txt(p.operacao)}</td><td class="num">${p.linhas}</td><td>${txt(p.descricao)}</td></tr>`).join('')}
     </tbody></table>
-    <div class="pequeno" style="margin-top:6px">Nenhum cadastro, prontuário, atendimento ou ficha é apagado. As tabelas alteradas têm auditoria do PEC (<code>ta_*</code>).</div>
+    <div class="pequeno" style="margin-top:6px">As tabelas alteradas têm auditoria do próprio PEC (tabelas <code>ta_*</code>).</div>
   </details>
-
-  <details><summary>Dados que acompanham os prontuários separados (${pront.reduce((s, i) => s + +i.linhas, 0)} registros, não são alterados)</summary>
-    <div class="pequeno" style="margin-bottom:6px">Ficam presos ao prontuário de origem (<code>co_prontuario</code>); como o prontuário muda de grupo, esses registros passam a aparecer com o novo principal.</div>
+  <details><summary>Registros que acompanham os prontuários separados (${pront.reduce((s, i) => s + +i.linhas, 0)}, não alterados)</summary>
+    <div class="pequeno" style="margin-bottom:6px">Ligados ao prontuário de origem (<code>co_prontuario</code>). Como o prontuário muda de grupo, aparecem com o novo principal sem precisar alterar nada.</div>
     ${tabImp(pront)}
   </details>
-
-  <details><summary>Dados presos aos cadastros separados (${cad.reduce((s, i) => s + +i.linhas, 0)} registros, não são alterados)</summary>
-    <div class="pequeno" style="margin-bottom:6px">Ligados ao cadastro (<code>co_cidadao</code>), continuam nos mesmos cadastros. O vínculo com equipe criado pela unificação costuma vir sem CNES/INE: a "Unidade responsável" do novo principal fica vazia até o ACS refazer a Ficha de Cadastro Individual.</div>
+  <details><summary>Registros presos aos cadastros separados (${cad.reduce((s, i) => s + +i.linhas, 0)}, não alterados)</summary>
+    <div class="pequeno" style="margin-bottom:6px">Ligados ao cadastro (<code>co_cidadao</code>), continuam nos mesmos cadastros. O vínculo com equipe criado pela unificação costuma vir sem CNES/INE.</div>
     ${tabImp(cad)}
   </details>`;
   if (rel.length) {
-    html += `<div class="msg ${dw ? 'aviso' : 'info'}"><b>Relatórios (DW):</b> ${dw
-      ? `${dw.linhas} linha(s) de <code>tb_dim_cidadao_pec_grupo</code> continuam ligando estes cadastros ao principal antigo. O programa não altera tabelas de relatório; elas devem ser atualizadas pelo processamento do PEC. Até lá, relatórios podem contar os registros no principal antigo.`
-      : 'estes cadastros não têm linhas nas tabelas de relatório.'}
-      <details style="background:#fff"><summary>Consulta para verificar divergências depois do processamento</summary>
+    html += `<details${dw ? ' open' : ''}><summary>Tabelas de relatório (DW)</summary>
+      <p class="pequeno" style="margin-top:0">${dw
+        ? `${dw.linhas} linha(s) de <code>tb_dim_cidadao_pec_grupo</code> continuam ligando estes cadastros ao principal antigo. O programa não altera tabelas de relatório: elas devem ser atualizadas pelo processamento do PEC. Para verificar depois:`
+        : 'Estes cadastros não têm linhas nas tabelas de relatório. Consulta para verificar divergências:'}</p>
       <pre class="sql">SELECT d.co_cidadao, d.co_cidadao_master AS master_relatorio, g.co_cidadao_master AS master_real
   FROM tb_dim_cidadao_pec_grupo d
   JOIN tb_cidadao_grupo g ON g.co_cidadao = d.co_cidadao
- WHERE d.co_cidadao_master IS DISTINCT FROM g.co_cidadao_master;</pre></details></div>`;
+ WHERE d.co_cidadao_master IS DISTINCT FROM g.co_cidadao_master;</pre></details>`;
   }
-  if (j.sql) html += `<details><summary>Comandos SQL ${aplicado ? 'executados' : 'da simulação'}</summary><pre class="sql">${esc(j.sql)}</pre></details>`;
+  if (j.sql) html += `<details><summary>Comandos SQL ${aplicado ? 'executados' : 'da simulação'}</summary><pre class="sql">${txt(j.sql)}</pre></details>`;
   $('detalhesTecnicos').innerHTML = html;
 }
 
-// 2. Busca
-$('formBusca').addEventListener('submit', (e) => {
-  e.preventDefault();
-  ocupado($('secBusca'), async () => {
-    msg('msgBusca'); $('tabBusca').classList.add('oculto');
-    try {
-      const j = await api('/api/buscar', { termo: $('termo').value });
-      const lista = j.dados || [];
-      if (!lista.length) { msg('msgBusca', 'info', 'Nenhum cadastro encontrado.'); return; }
-      $('tabBusca').querySelector('tbody').innerHTML = lista.map(c => `
-        <tr class="clicavel" data-id="${c.id}">
-          <td>${c.id}</td><td><b>${esc(c.nome)}</b> ${c.ativo ? '' : '<span class="tag vermelho">inativo</span>'}</td>
-          <td>${esc(fmtCpf(c.cpf))}</td><td>${esc(c.cns)}</td><td>${esc(c.nasc)}</td><td>${esc(c.mae)}</td>
-          <td>${c.membros > 1 ? `<span class="tag azul">${c.membros} cadastros</span>` : '<span class="tag">só ele</span>'}</td>
-        </tr>`).join('');
-      $('tabBusca').classList.remove('oculto');
-      msg('msgBusca', 'info', 'Clique no cidadão para ver os cadastros do grupo.');
-    } catch (err) { msg('msgBusca', 'erro', esc(err.message)); }
-  });
-});
-$('tabBusca').addEventListener('click', (e) => {
-  const tr = e.target.closest('tr[data-id]'); if (tr) carregarGrupo(+tr.dataset.id);
-});
+$('btnCancelar').addEventListener('click', () => { $('sec4').classList.add('oculto'); etapa(3); $('sec3').scrollIntoView({ behavior: 'smooth' }); });
 
-// 3. Grupo
-async function carregarGrupo(id) {
-  simulado = null;
-  $('secResultado').classList.add('oculto');
-  msg('msgGrupo');
-  await ocupado($('secBusca'), async () => {
-    try {
-      const j = await api('/api/grupo', { principal: id });
-      grupo = j.dados;
-      desenharGrupo();
-      $('secGrupo').classList.remove('oculto');
-      $('secGrupo').scrollIntoView({ behavior: 'smooth' });
-    } catch (err) { msg('msgBusca', 'erro', esc(err.message)); }
-  });
-}
-
-function desenharGrupo() {
-  const p = grupo.membros.find(m => m.principal) || {};
-  const dif = (a, b) => norm(a) && norm(b) && norm(a) !== norm(b);
-  $('tabGrupo').querySelector('tbody').innerHTML = grupo.membros.map(m => {
-    const ehP = m.principal;
-    const atend = m.atendimentos ? `${m.atendimentos} <span class="pequeno">(${esc(m.primeiro)} a ${esc(m.ultimo)})</span>` : '<span class="pequeno">0</span>';
-    return `<tr data-id="${m.id}" class="${ehP ? 'principal' : ''}">
-      <td>${ehP ? '<span class="tag azul">principal</span>' : `<input type="checkbox" class="chkSep" value="${m.id}" aria-label="Separar cadastro ${m.id}">`}</td>
-      <td>${ehP ? '' : `<input type="radio" name="novoP" class="radP" value="${m.id}" disabled aria-label="Novo principal ${m.id}">`}</td>
-      <td>${m.id}</td>
-      <td class="${!ehP && dif(m.nome, p.nome) ? 'difere' : ''}">${esc(m.nome)}</td>
-      <td class="${!ehP && m.cpf && p.cpf && m.cpf !== p.cpf ? 'difere' : ''}">${esc(fmtCpf(m.cpf))}</td>
-      <td class="${!ehP && m.cns && p.cns && m.cns !== p.cns ? 'difere' : ''}">${esc(m.cns)}</td>
-      <td class="${!ehP && dif(m.mae, p.mae) ? 'difere' : ''}">${esc(m.mae)}</td>
-      <td>${esc(m.nasc)}</td>
-      <td>${atend}</td></tr>`;
-  }).join('');
-  const unif = grupo.unificacoes || [];
-  $('listaUnif').innerHTML = unif.length ? unif.map(u => `${esc(u.data)} por ${esc(u.profissional)}`).join(' · ') : 'nenhuma';
-  $('selHistorico').innerHTML = unif.map(u => `<option value="${u.id}">${esc(u.data)} — ${esc(u.profissional)}</option>`).join('');
-  escolhaManual = false;
-  atualizarSelecao();
-}
-
-function selecao() {
-  const separar = [...document.querySelectorAll('.chkSep:checked')].map(c => +c.value);
-  const r = document.querySelector('.radP:checked');
-  return { separar, novoPrincipal: r ? +r.value : null };
-}
-
-let escolhaManual = false;   // usuário escolheu o novo principal à mão
-function atualizarSelecao(e) {
-  if (e && e.target && e.target.classList.contains('radP')) escolhaManual = true;
-  const marcados = new Set(selecao().separar);
-  document.querySelectorAll('#tabGrupo tbody tr').forEach(tr => tr.classList.toggle('marcado', marcados.has(+tr.dataset.id)));
-  document.querySelectorAll('.radP').forEach(r => {
-    r.disabled = !marcados.has(+r.value);
-    if (r.disabled && r.checked) { r.checked = false; escolhaManual = false; }
-  });
-  // Sugere automaticamente o principal (com CPF e mais atendimentos), até o usuário escolher à mão
-  if (marcados.size && (!escolhaManual || !document.querySelector('.radP:checked'))) {
-    const cand = grupo.membros.filter(m => marcados.has(m.id))
-      .sort((a, b) => (!!b.cpf - !!a.cpf) || (b.atendimentos - a.atendimentos) || (b.id - a.id))[0];
-    document.querySelector(`.radP[value="${cand.id}"]`).checked = true;
-  }
-  const s = selecao();
-  $('boxHistorico').classList.toggle('oculto', s.separar.length < 2 || !(grupo.unificacoes || []).length);
-  $('btnSimular').disabled = !s.separar.length || !s.novoPrincipal;
-  $('resumoSelecao').textContent = s.separar.length
-    ? `${s.separar.length} cadastro(s) vão sair do grupo; novo principal: ${s.novoPrincipal ?? '-'}.` : 'Nenhum cadastro marcado.';
-  simulado = null;
-  $('secResultado').classList.add('oculto');
-}
-$('tabGrupo').addEventListener('change', atualizarSelecao);
-
-function pedido(aplicar) {
-  const s = selecao();
-  const p = grupo.membros.find(m => m.principal);
-  return { principalAtual: p.id, separar: s.separar, novoPrincipal: s.novoPrincipal,
-           unificacaoReferencia: s.separar.length > 1 ? (+$('selHistorico').value || null) : null, aplicar };
-}
-
-function desenharMini(g) {
-  const linhas = g.membros.map(m => `<tr><td>${m.id}${m.principal ? ' <span class="tag azul">principal</span>' : ''}</td>
-    <td>${esc(m.nome)}<div class="pequeno">CPF ${esc(fmtCpf(m.cpf))} · CNS ${esc(m.cns)}</div><div class="pequeno">Mãe: ${esc(m.mae)}</div></td>
-    <td>${m.atendimentos}</td></tr>`).join('');
-  const total = g.membros.reduce((s, m) => s + (+m.atendimentos || 0), 0);
-  const unif = (g.unificacoes || []).map(u => `${esc(u.data)} por ${esc(u.profissional)}`).join(' · ') || 'nenhuma';
-  return `<table><thead><tr><th>Cadastro</th><th>Dados</th><th>Atend.</th></tr></thead><tbody>${linhas}</tbody></table>
-    <div class="pequeno" style="margin-top:8px"><b>${total}</b> atendimentos no total · Unificações: ${unif}</div>`;
-}
-
-// 4. Simular
-$('btnSimular').addEventListener('click', () => {
-  msg('msgGrupo');
-  ocupado($('secGrupo'), async () => {
-    try {
-      const req = pedido(false);
-      const j = await api('/api/desunificar', req);
-      simulado = JSON.stringify(req);
-      mostrarResultado(j, false);
-    } catch (err) { msg('msgGrupo', 'erro', 'A simulação parou: ' + esc(err.message) + '<br>Nada foi gravado.'); }
-  });
-});
-
-function mostrarResultado(j, aplicado) {
-  const a = j.dados.grupoAntigo, n = j.dados.grupoNovo;
-  const nomeA = (a.membros.find(m => m.principal) || {}).nome, nomeN = (n.membros.find(m => m.principal) || {}).nome;
-  $('tituloAntigo').innerHTML = `Fica com ${esc(nomeA)} <span class="pequeno">(principal ${a.principal})</span>`;
-  $('tituloNovo').innerHTML = `Novo grupo: ${esc(nomeN)} <span class="pequeno">(principal ${n.principal})</span>`;
-  $('grupoAntigo').innerHTML = desenharMini(a);
-  $('grupoNovo').innerHTML = desenharMini(n);
-  desenharDetalhes(j, aplicado);
-  $('tituloResultado').textContent = aplicado ? 'Separação gravada' : 'Resultado da simulação';
-  $('ajudaResultado').textContent = aplicado
-    ? 'A separação foi gravada no banco. Confira os dois cadastros no PEC.'
-    : 'Nada foi gravado ainda. Todas as verificações passaram. Confira como os dois grupos ficariam.';
-  $('acoesAplicar').classList.toggle('oculto', aplicado || !compativel);
-  msg('msgResultado', aplicado ? 'ok' : 'info', aplicado
-    ? `Gravado. Backup das linhas anteriores salvo em <b>backups\\${esc(j.backup)}</b>.`
-    : 'Simulação concluída sem erros (ROLLBACK).');
-  $('secResultado').classList.remove('oculto');
-  $('secResultado').scrollIntoView({ behavior: 'smooth' });
-}
-
-$('btnCancelar').addEventListener('click', () => { $('secResultado').classList.add('oculto'); $('secGrupo').scrollIntoView({ behavior: 'smooth' }); });
-
-// Gravar
+/* ---------- Gravar ---------- */
 $('btnAplicar').addEventListener('click', () => {
   const req = pedido(true);
   if (!simulado || simulado !== JSON.stringify({ ...req, aplicar: false })) {
     msg('msgResultado', 'aviso', 'A seleção mudou desde a simulação. Simule de novo antes de gravar.'); return;
   }
-  const nomes = req.separar.map(id => { const m = grupo.membros.find(x => x.id === id); return `<li>${id} — ${esc(m.nome)}${id === req.novoPrincipal ? ' <b>(novo principal)</b>' : ''}</li>`; }).join('');
-  $('modalTexto').innerHTML = `<p>Estes cadastros vão sair do grupo do cadastro <b>${req.principalAtual}</b> e formar um grupo próprio:</p><ul>${nomes}</ul>
-    <p class="pequeno">Antes de gravar, o programa salva um backup das linhas alteradas na pasta <b>backups</b>. Tudo é feito numa transação: se qualquer verificação falhar, nada é gravado.</p>`;
-  $('chkBackup').checked = false; $('modalSim').disabled = true;
-  $('modal').classList.remove('oculto');
+  const p = grupo.membros.find(m => m.principal);
+  const nomes = req.separar.map(id => { const m = grupo.membros.find(x => x.id === id); return `<li>nº ${id}: ${txt(m.nome)}${id === req.novoPrincipal ? ' <b>(novo principal)</b>' : ''}</li>`; }).join('');
+  $('modalTexto').innerHTML = `<p>Estes cadastros vão sair do grupo de <b>${txt(p.nome)}</b> (nº ${p.id}) e formar um grupo próprio:</p><ul>${nomes}</ul>
+    <p class="pequeno">Antes de gravar, o programa salva um backup das linhas alteradas na pasta <code>backups</code>. Se alguma verificação falhar, nada é gravado.</p>`;
+  $('chk1').checked = false; $('chk2').checked = false; $('modalSim').disabled = true;
+  $('modal').classList.remove('oculto'); $('modalNao').focus();
 });
-$('chkBackup').addEventListener('change', () => $('modalSim').disabled = !$('chkBackup').checked);
+const atualizaModal = () => $('modalSim').disabled = !($('chk1').checked && $('chk2').checked);
+$('chk1').addEventListener('change', atualizaModal); $('chk2').addEventListener('change', atualizaModal);
 $('modalNao').addEventListener('click', () => $('modal').classList.add('oculto'));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('modal').classList.add('oculto'); });
 $('modalSim').addEventListener('click', () => {
   $('modal').classList.add('oculto');
-  ocupado($('secResultado'), async () => {
+  ocupado($('sec4'), $('btnAplicar'), async () => {
     try {
       const j = await api('/api/desunificar', pedido(true));
       mostrarResultado(j, true);
       grupo = null; simulado = null;
-      $('secGrupo').classList.add('oculto');
-    } catch (err) { msg('msgResultado', 'erro', 'Não gravou: ' + esc(err.message) + '<br>Nada foi alterado no banco.'); }
+      $('sec3').classList.add('oculto');
+    } catch (err) { msg('msgResultado', 'erro', `<b>Não gravou, e nada foi alterado no banco.</b> ${txt(err.message)}`); }
   });
 });
 
 $('btnSair').addEventListener('click', async (e) => {
   e.preventDefault();
   try { await api('/api/sair'); } catch {}
-  document.body.innerHTML = '<main><section><h2>Programa encerrado.</h2><p class="ajuda">Pode fechar esta aba.</p></section></main>';
+  document.body.innerHTML = '<main><section class="cartao"><h2>Programa encerrado</h2><p class="sub">Pode fechar esta aba. Para usar de novo, abra o "Abrir Desunificador.bat".</p></section></main>';
 });
 </script>
 </body>
