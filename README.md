@@ -4,6 +4,13 @@ Pequeno programa com tela no navegador para **separar cadastros de cidadão unif
 
 O PEC não oferece uma opção para desfazer uma unificação. Este programa faz a separação direto no banco, com simulação, verificações e backup.
 
+## Como funciona
+
+<p align="center">
+  <a href="https://gitdiagram.com/ebooliveira/desufinicador_esus_pec"><img src="docs/diagrama.png" alt="Diagrama de arquitetura do Desunificador e-SUS: a tela no navegador conversa com um servidor local, que busca cidadãos, simula a separação e grava numa transação no PostgreSQL do PEC, com backup e registro" width="520"></a>
+</p>
+<p align="center"><sub>Diagrama gerado pelo <a href="https://gitdiagram.com/ebooliveira/desufinicador_esus_pec">GitDiagram</a> (clique para a versão interativa).</sub></p>
+
 > ⚠️ **Use por sua conta e risco.** Ele altera o banco de dados do PEC diretamente. Teste sempre numa **cópia do banco** antes de usar em produção, faça backup completo (`pg_dump`) e rode fora do horário de atendimento. Testado no **PEC 5.6.5** (PostgreSQL 9.6); depois de atualizar o PEC, simule de novo antes de confiar.
 
 ## Requisitos
